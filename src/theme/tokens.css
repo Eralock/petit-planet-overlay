@@ -1,0 +1,347 @@
+@theme {
+  /* Palette Herbier Sakura & Bambou */
+  --color-bamboo: #8DBB99;
+  --color-celadon: #4A7864;
+  --color-parchment: #F6F1E7;
+  --color-parchment-soft: #D7D2C6;
+  --color-parchment-muted: #A3B6AF;
+  --color-plum: #F1A7B7;
+  --color-stellar: #E8C057;
+  --color-ink: #223633;
+  --color-ink-deep: #182926;
+
+  /* Surfaces & bordures sémantiques (verre mat jade + filet or) */
+  --color-surface-card: rgba(51, 78, 72, 0.82);
+  --color-surface-elevated: rgba(59, 89, 82, 0.90);
+  --color-border-subtle: rgba(154, 182, 173, 0.30);
+  --color-border-strong: rgba(212, 188, 130, 0.55);
+  --color-border-stellar: rgba(227, 193, 120, 0.75);
+
+  /* Typographie */
+  --font-display: "Cormorant Garamond", "Palatino Linotype", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Cabin", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, monospace;
+
+  /* Rythme & transitions */
+  --ease-botanical: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius-shell: 16px;
+  --radius-card: 11px;
+}
+
+:root {
+  --matte-opacity: 0.88;
+  --surface-matte-bg: rgba(34, 54, 51, var(--matte-opacity));
+  --paper-grain-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+/* Surface verre dépoli mat jade avec double filet doré */
+.surface-matte {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    rgba(43, 68, 63, var(--matte-opacity)) 0%,
+    rgba(34, 54, 51, var(--matte-opacity)) 100%
+  );
+  backdrop-filter: blur(22px) saturate(118%);
+  -webkit-backdrop-filter: blur(22px) saturate(118%);
+  border: 1.5px solid #D4BC82;
+  border-radius: 16px;
+  box-shadow:
+    0 18px 44px rgba(10, 18, 16, 0.55),
+    inset 0 1px 0 rgba(246, 241, 231, 0.14);
+}
+
+.surface-matte::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--paper-grain-svg);
+  background-size: 160px 160px;
+  opacity: 0.04;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.surface-matte::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 11px;
+  border: 1px solid rgba(212, 188, 130, 0.28);
+  pointer-events: none;
+  z-index: 25;
+}
+
+/* Liseré Oracle IA discret (or stellaire, zéro néon) */
+.oracle-dock-ring {
+  border-color: rgba(223, 188, 115, 0.72);
+  background-color: rgba(26, 28, 20, 0.88);
+  box-shadow:
+    inset 0 0 0 1px rgba(223, 188, 115, 0.24),
+    0 0 14px rgba(223, 188, 115, 0.16);
+}
+
+/* Marque-page ruban côté droit façon livre (encoche queue d'aronde à droite) */
+.bookmark-ribbon,
+.bookmark-ribbon-right {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 50%, 100% 100%, 0 100%);
+  transform: translate3d(0, 0, 0);
+  transition:
+    width 200ms var(--ease-botanical),
+    transform 200ms var(--ease-botanical),
+    opacity 180ms var(--ease-botanical),
+    filter 180ms ease;
+  will-change: transform, width;
+}
+
+.bookmark-ribbon:hover,
+.bookmark-ribbon-right:hover {
+  transform: translate3d(3px, 0, 0);
+}
+
+.bookmark-ribbon[aria-selected="true"],
+.bookmark-ribbon-right[aria-selected="true"] {
+  transform: translate3d(5px, 0, 0);
+}
+
+/* Liseré doux des cartes Herbier Sakura */
+.sakura-card {
+  box-shadow:
+    inset 0 1px 0 rgba(246, 241, 231, 0.08),
+    0 4px 14px rgba(8, 14, 12, 0.28);
+}
+
+/* Slider d'opacité du verre mat */
+.matte-opacity-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(136, 179, 144, 0.28);
+  outline: none;
+}
+
+.matte-opacity-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #F4EFE6;
+  border: 1.5px solid #88B390;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-botanical);
+}
+
+.matte-opacity-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.matte-opacity-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #F4EFE6;
+  border: 1.5px solid #88B390;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-botanical);
+}
+
+.matte-opacity-slider:focus-visible {
+  box-shadow: 0 0 0 2px rgba(223, 188, 115, 0.85);
+}
+
+/* Micro-animations GPU du cadre botanique (transform & opacity uniquement) */
+@keyframes fantasy-leaf-sway {
+  0% {
+    transform: rotate(-1.6deg) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: rotate(1.6deg) translate3d(0.6px, -0.8px, 0);
+  }
+}
+
+@keyframes fantasy-blossom-breathe {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.97) rotate(-2deg);
+  }
+  100% {
+    opacity: 0.96;
+    transform: scale(1.03) rotate(2deg);
+  }
+}
+
+@keyframes fantasy-petal-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) rotate(0deg);
+  }
+  20% {
+    opacity: 0.65;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(10px, 18px, 0) rotate(24deg);
+  }
+}
+
+@keyframes bookmark-dot-pulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.fantasy-leaf-sway {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: fantasy-leaf-sway 6.5s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.fantasy-leaf-sway-right {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: fantasy-leaf-sway 7.2s ease-in-out infinite alternate-reverse;
+  will-change: transform;
+}
+
+.fantasy-blossom-breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fantasy-blossom-breathe 5.8s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.fantasy-petal-drift {
+  animation: fantasy-petal-drift 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.bookmark-dot-pulse {
+  animation: bookmark-dot-pulse 2.4s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+/* Scrollbar discrète style herbier */
+.herbarium-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(123, 163, 130, 0.35) transparent;
+}
+
+.herbarium-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.herbarium-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.herbarium-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(123, 163, 130, 0.32);
+  border-radius: 9999px;
+}
+
+.herbarium-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(123, 163, 130, 0.55);
+}
+
+/* Animations contextuelles du compendium (transform + opacity uniquement, zéro flicker) */
+@keyframes compendium-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes compendium-ripple {
+  from {
+    transform: translateX(-4px);
+  }
+  to {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes compendium-sway {
+  from {
+    transform: rotate(-1.4deg) translateY(0);
+  }
+  to {
+    transform: rotate(1.4deg) translateY(-1.5px);
+  }
+}
+
+@keyframes compendium-float-slow {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes compendium-steam {
+  0% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0.5;
+    transform: translateY(-3px);
+  }
+  100% {
+    opacity: 0.2;
+    transform: translateY(-5px);
+  }
+}
+
+.compendium-fade-in {
+  animation: compendium-fade-in 220ms var(--ease-botanical) both;
+}
+
+.compendium-ripple {
+  animation: compendium-ripple 7s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.compendium-sway {
+  transform-origin: bottom center;
+  animation: compendium-sway 6s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.compendium-float-slow {
+  animation: compendium-float-slow 5.5s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.compendium-steam {
+  animation: compendium-steam 4.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

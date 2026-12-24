@@ -1,0 +1,31 @@
+# Node / Vite
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# SQLite / données locales
+*.db
+*.db-wal
+*.db-shm
+
+# Secrets & clés de signature updater
+.env
+.env.*
+*.key
+*.key.pub
+*.pem
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+.agents/
+
+# Dossiers externes / autres projets locaux
+chrono-forge/
+petit-planet-companion/
