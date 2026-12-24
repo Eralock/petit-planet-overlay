@@ -8,6 +8,12 @@ import {
   type TabId,
   type WindowMode,
 } from "./theme/navigation";
+import {
+  loadSavedUiTheme,
+  readStoredUiThemeSync,
+  saveUiTheme,
+  type UiThemeId,
+} from "./theme/themes";
 import { dbClient } from "./db/client";
 import type { Entry } from "./db/types";
 import type { QuickSearchSelection } from "./components/dock/QuickSearchDropdown";
@@ -49,6 +55,9 @@ export default function App() {
   const [oracleQuestion, setOracleQuestion] = useState<string | null>(null);
   const [oracleSubmitNonce, setOracleSubmitNonce] = useState(0);
   const [matteOpacity, setMatteOpacity] = useState<number>(DEFAULT_MATTE_OPACITY);
+  const [uiTheme, setUiTheme] = useState<UiThemeId>(() =>
+    readStoredUiThemeSync(),
+  );
   const [previewHidden, setPreviewHidden] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] =
@@ -89,12 +98,26 @@ export default function App() {
     }
 
     void loadMatteOpacity();
+    void loadSavedUiTheme(isTauri).then((savedTheme) => {
+      if (active) {
+        setUiTheme(savedTheme);
+      }
+    });
     return () => {
       active = false;
       if (opacitySaveTimerRef.current !== null) {
         window.clearTimeout(opacitySaveTimerRef.current);
       }
     };
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = uiTheme;
+  }, [uiTheme]);
+
+  const handleThemeChange = useCallback((nextTheme: UiThemeId) => {
+    setUiTheme(nextTheme);
+    void saveUiTheme(nextTheme, isTauriRuntime());
   }, []);
 
   useEffect(() => {
@@ -366,12 +389,14 @@ export default function App() {
   const shellNode = (
     <OverlayShell
       mode={mode}
+      theme={uiTheme}
       activeTab={activeTab}
       searchQuery={searchQuery}
       oracleMode={oracleMode}
       matteOpacity={matteOpacity}
       windowError={windowError}
       searchInputRef={searchInputRef}
+      onThemeChange={handleThemeChange}
       onSelectTab={setActiveTab}
       onSearchChange={handleSearchChange}
       onSearchSubmit={handleSearchSubmit}
@@ -389,6 +414,7 @@ export default function App() {
     >
       {activeTab === "compendium" && (
         <CompendiumView
+          theme={uiTheme}
           category={compendiumCategory}
           searchQuery={oracleMode ? "" : searchQuery}
           focusedEntryId={focusedEntryId}
@@ -448,7 +474,9 @@ export default function App() {
         className="flex h-screen w-screen items-center justify-center overflow-hidden"
         style={{
           background:
-            "radial-gradient(circle at 22% 22%, #c9b5d4 0%, #d8c7d1 30%, #e7d9cf 58%, #bcd0c7 100%)",
+            uiTheme === "halloween"
+              ? "radial-gradient(circle at 38% 12%, #6d535c 0%, #3e2845 36%, #241932 72%, #171022 100%)"
+              : "radial-gradient(circle at 22% 22%, #c9b5d4 0%, #d8c7d1 30%, #e7d9cf 58%, #bcd0c7 100%)",
         }}
       >
         <div

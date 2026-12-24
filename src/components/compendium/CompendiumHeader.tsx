@@ -4,10 +4,12 @@ import {
   COMPENDIUM_CATEGORIES,
   type CompendiumCategory,
 } from "../../theme/navigation";
+import { getUiTheme, type UiThemeId } from "../../theme/themes";
 import { CompendiumCategoryIcon } from "../bookmarks/BookmarkIcons";
 import { CompendiumBannerArtwork } from "./CompendiumArtworks";
 
 interface CompendiumHeaderProps {
+  theme: UiThemeId;
   category: CompendiumCategory;
   totalCount: number;
   collectedCount: number;
@@ -19,7 +21,7 @@ interface CompendiumHeaderProps {
   onSyncWikis: () => void;
 }
 
-const BANNER_GRADIENT: Record<CompendiumCategory, string> = {
+const BANNER_GRADIENT_SAKURA: Record<CompendiumCategory, string> = {
   fish: "from-[#3A5956] to-[#5C7F78]",
   bug: "from-[#284438] via-[#345646] to-[#21362D]",
   shore: "from-[#284246] via-[#355659] to-[#203538]",
@@ -28,7 +30,17 @@ const BANNER_GRADIENT: Record<CompendiumCategory, string> = {
   item: "from-[#383629] via-[#4A4635] to-[#26251C]",
 };
 
+const BANNER_GRADIENT_HALLOWEEN: Record<CompendiumCategory, string> = {
+  fish: "from-[#2A2040] via-[#3A3556] to-[#241B35]",
+  bug: "from-[#33233E] via-[#453048] to-[#261B30]",
+  shore: "from-[#242842] via-[#313B57] to-[#1D2036]",
+  crop: "from-[#3B2632] via-[#4F353A] to-[#291C26]",
+  recipe: "from-[#3E273B] via-[#543548] to-[#2A1B29]",
+  item: "from-[#36293F] via-[#4A3B4C] to-[#241D2D]",
+};
+
 export function CompendiumHeader({
+  theme,
   category,
   totalCount,
   collectedCount,
@@ -39,9 +51,13 @@ export function CompendiumHeader({
   syncError,
   onSyncWikis,
 }: CompendiumHeaderProps) {
+  const themeDef = getUiTheme(theme);
   const meta =
     COMPENDIUM_CATEGORIES.find((item) => item.id === category) ??
     COMPENDIUM_CATEGORIES[0];
+
+  const gradientMap =
+    theme === "halloween" ? BANNER_GRADIENT_HALLOWEEN : BANNER_GRADIENT_SAKURA;
 
   const syncPct =
     syncProgress && syncProgress.total > 0
@@ -55,17 +71,17 @@ export function CompendiumHeader({
     <div className="space-y-1.5">
       <header
         className={[
-          "relative h-[106px] overflow-hidden rounded-[12px] border border-[#D4BC82]/55 bg-gradient-to-r shadow-[inset_0_1px_0_rgba(246,241,231,0.14)]",
-          BANNER_GRADIENT[category],
+          "relative h-[132px] overflow-hidden rounded-[12px] border border-[var(--theme-banner-border)] bg-gradient-to-r shadow-[inset_0_1px_0_rgba(250,242,230,0.14)]",
+          gradientMap[category],
         ].join(" ")}
       >
         {/* Illustration de fond */}
         {category === "fish" ? (
           <img
-            src="/theme/sakura/banner-fish-bg.png"
+            src={themeDef.assets.bannerFish}
             alt=""
             draggable={false}
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center select-none"
           />
         ) : (
           <div
@@ -80,92 +96,97 @@ export function CompendiumHeader({
           </div>
         )}
 
-        {/* Légère ombre gauche pour garantir le contraste du titre blanc */}
+        {/* Dégradé sombre en bas (et léger voile gauche) pour contraste texte garanti */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#1F3532]/55 via-[#1F3532]/15 to-transparent"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              theme === "halloween"
+                ? "linear-gradient(180deg, transparent 36%, rgba(27, 19, 36, 0.78) 100%), linear-gradient(90deg, rgba(27, 19, 36, 0.28) 0%, transparent 48%)"
+                : "linear-gradient(180deg, transparent 42%, rgba(24, 41, 38, 0.55) 100%), linear-gradient(90deg, rgba(31, 53, 50, 0.52) 0%, transparent 55%)",
+          }}
         />
 
-        {/* Contenu de la bannière */}
-        <div className="relative z-10 flex h-full items-end justify-between px-5 py-3.5">
-          {/* Gauche : Titre + pilule compteur */}
-          <div className="flex flex-col items-start gap-2 self-center">
-            <h2 className="font-display text-[26px] font-semibold leading-none tracking-[0.01em] text-[#F6F2E9] drop-shadow-[0_2px_6px_rgba(12,22,20,0.45)]">
+        {/* Contenu de la bannière aligné sur le bas */}
+        <div className="relative z-10 flex h-full items-end justify-between gap-3 px-4 pb-3">
+          {/* Bas-gauche : titre + pilule compteur sur une seule ligne horizontale */}
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+            <h2 className="font-display text-[25px] font-semibold leading-none tracking-[0.01em] text-[var(--theme-text-primary)] drop-shadow-[0_2px_8px_rgba(12,8,20,0.65)]">
               Compendium — {meta.label}
             </h2>
 
-            <div className="flex items-center gap-2">
-              <span
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#1E322E]/75 px-3 py-0.5 font-mono text-xs font-medium text-[#F6F1E7] backdrop-blur-xs"
-                title="Progression de la collection musée dans cette catégorie"
-              >
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[var(--theme-counter-bg)] px-3 py-0.5 font-mono text-xs font-medium text-[var(--theme-text-primary)] backdrop-blur-xs"
+              title="Progression de la collection musée dans cette catégorie"
+            >
+              {theme === "sakura" && (
                 <CompendiumCategoryIcon
                   category={category}
-                  className="h-3.5 w-3.5 text-[#D7D2C6]"
+                  className="h-3.5 w-3.5 text-[var(--theme-text-secondary)]"
                 />
-                <span>
-                  {collectedCount} / {totalCount}
-                </span>
-              </span>
-
-              {filteredCount !== totalCount && (
-                <span className="rounded-full border border-[#E8C057]/45 bg-[#1E322E]/75 px-2.5 py-0.5 font-mono text-[11px] text-[#E8C057]">
-                  {filteredCount} affichés
-                </span>
               )}
-            </div>
+              <span>
+                {collectedCount} / {totalCount}
+              </span>
+            </span>
+
+            {filteredCount !== totalCount && (
+              <span className="rounded-full border border-[var(--theme-border-stellar)] bg-[var(--theme-counter-bg)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--theme-gold)]">
+                {filteredCount} affichés
+              </span>
+            )}
           </div>
 
-          {/* Bas-droit : bouton verre givré Sync Wikis */}
+          {/* Bas-droit : bouton pilule verre mat Sync Wikis */}
           <button
             type="button"
             onClick={onSyncWikis}
             disabled={isSyncing}
             aria-busy={isSyncing}
             className={[
-              "flex cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-medium backdrop-blur-sm transition-all duration-150",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C057]/80",
+              "flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium backdrop-blur-sm transition-all duration-150",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar/80",
               isSyncing
-                ? "cursor-not-allowed border-[#E8C057]/55 bg-[#1E322E]/75 text-[#E8C057]"
-                : "border-white/25 bg-[#4B6E68]/65 text-[#F6F2E9] hover:border-[#D4BC82]/65 hover:bg-[#557B74]/75",
+                ? "cursor-not-allowed border-[var(--theme-border-stellar)] bg-[var(--theme-counter-bg)] text-[var(--theme-gold)]"
+                : "border-[var(--theme-sync-border)] bg-[var(--theme-sync-bg)] text-[var(--theme-text-primary)] hover:border-[var(--theme-border-strong)] hover:bg-[var(--theme-sync-bg-hover)]",
             ].join(" ")}
           >
-            <RefreshCw
-              className={[
-                "h-3.5 w-3.5",
-                isSyncing ? "animate-spin text-[#E8C057]" : "text-[#F6F2E9]",
-              ].join(" ")}
-              aria-hidden="true"
-            />
+            {isSyncing && (
+              <RefreshCw
+                className="h-3.5 w-3.5 animate-spin text-[var(--theme-gold)]"
+                aria-hidden="true"
+              />
+            )}
             <span>{isSyncing ? "Synchronisation…" : "Sync Wikis"}</span>
           </button>
         </div>
 
-        {/* Bandeau fin en bas de bannière uniquement pendant sync active */}
+        {/* Barre de progression visible uniquement pendant la synchro active */}
         {isSyncing && (
           <div
             role="status"
             aria-live="polite"
-            className="absolute right-0 bottom-0 left-0 z-20 bg-[#182926]/85 px-3 py-1"
+            className="absolute right-0 bottom-0 left-0 z-20 bg-[var(--theme-ink-deep)]/90 px-3 py-1"
           >
-            <div className="flex items-center justify-between text-[10px] text-[#D7D2C6]">
+            <div className="flex items-center justify-between text-[10px] text-[var(--theme-text-secondary)]">
               <span className="truncate">
                 {syncProgress
                   ? `${syncProgress.source} · ${syncProgress.status}`
                   : "Connexion aux sources wiki…"}
               </span>
-              <span className="font-mono text-[#E8C057]">
+              <span className="font-mono text-[var(--theme-gold)]">
                 {syncPct !== null ? `${syncPct}%` : "…"}
               </span>
             </div>
-            <div className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-black/30">
+            <div className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-black/35">
               {syncPct !== null ? (
                 <div
-                  className="h-full rounded-full bg-[#E8C057] transition-[width] duration-200"
+                  className="h-full rounded-full bg-[var(--theme-gold)] transition-[width] duration-200"
                   style={{ width: `${syncPct}%` }}
                 />
               ) : (
-                <div className="h-full w-1/3 animate-pulse rounded-full bg-[#E8C057]/75" />
+                <div className="h-full w-1/3 animate-pulse rounded-full bg-[var(--theme-gold)]/75" />
               )}
             </div>
           </div>
@@ -188,14 +209,15 @@ export function CompendiumHeader({
         >
           <span>
             Sync terminée :{" "}
-            <strong className="font-semibold text-parchment">
-              {syncReport.totalUpserted}
-            </strong>{" "}
-            entrées mises à jour.
+            <strong className="text-parchment">{syncReport.totalUpserted}</strong>{" "}
+            fiches synchronisées ({syncReport.sources.length} source(s)).
           </span>
-          <span className="font-mono text-[10px] text-parchment-muted">
-            {syncReport.syncedAt}
-          </span>
+          {syncReport.sources.some((s) => s.status === "error") && (
+            <span className="text-plum">
+              {syncReport.sources.filter((s) => s.status === "error").length}{" "}
+              erreur(s)
+            </span>
+          )}
         </div>
       )}
     </div>

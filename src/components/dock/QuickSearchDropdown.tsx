@@ -201,7 +201,7 @@ export function QuickSearchDropdown({
     <div
       role="listbox"
       aria-label="Résultats de recherche rapide"
-      className="herbarium-scroll absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-[380px] overflow-y-auto rounded-[var(--radius-card)] border border-bamboo/45 bg-[#151C18]/96 p-2 text-xs shadow-2xl backdrop-blur-xl"
+      className="herbarium-scroll absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-[380px] overflow-y-auto rounded-[var(--radius-card)] border border-[var(--theme-popover-border)] bg-[var(--theme-popover-bg)] p-2 text-xs shadow-2xl backdrop-blur-xl"
     >
       {loading && totalCount === 0 && (
         <div className="flex items-center gap-2 px-2.5 py-3 text-parchment-muted">

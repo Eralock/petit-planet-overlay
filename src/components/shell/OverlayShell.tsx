@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import type { TabId, WindowMode } from "../../theme/navigation";
+import type { UiThemeId } from "../../theme/themes";
 import { BookmarkTabs } from "../bookmarks/BookmarkTabs";
 import { FloatingDock } from "../dock/FloatingDock";
 import type { QuickSearchSelection } from "../dock/QuickSearchDropdown";
@@ -7,12 +8,14 @@ import { FantasyFrame } from "./FantasyFrame";
 
 interface OverlayShellProps {
   mode: WindowMode;
+  theme: UiThemeId;
   activeTab: TabId;
   searchQuery: string;
   oracleMode: boolean;
   matteOpacity: number;
   windowError: string | null;
   searchInputRef: RefObject<HTMLInputElement | null>;
+  onThemeChange: (theme: UiThemeId) => void;
   onSelectTab: (tab: TabId) => void;
   onSearchChange: (value: string) => void;
   onSearchSubmit: () => void;
@@ -30,12 +33,14 @@ interface OverlayShellProps {
 
 export function OverlayShell({
   mode,
+  theme,
   activeTab,
   searchQuery,
   oracleMode,
   matteOpacity,
   windowError,
   searchInputRef,
+  onThemeChange,
   onSelectTab,
   onSearchChange,
   onSearchSubmit,
@@ -56,33 +61,40 @@ export function OverlayShell({
 
   return (
     <div
+      data-theme={theme}
       style={shellStyle}
       className={[
-        "h-full w-full bg-transparent text-[#F6F1E7] select-none",
+        "h-full w-full bg-transparent text-[var(--theme-text-primary)] select-none",
         mode === "expanded"
-          ? "pt-[28px] pr-[118px] pb-[28px] pl-[42px]"
-          : "px-[28px] py-[14px]",
+          ? "pt-7 pr-[120px] pb-7 pl-10"
+          : "pt-3.5 pr-[56px] pb-3.5 pl-10",
       ].join(" ")}
     >
       {/* Panneau verre mat avec overflow-visible pour débordement des ornements & rubans */}
       <div className="surface-matte relative flex h-full w-full flex-col overflow-visible">
-        {/* Ornements aquarelle sakura & bambou débordant du cadre */}
-        <FantasyFrame mode={mode} oracleMode={oracleMode} />
+        {/* Ornements aquarelle dynamiques selon le thème */}
+        <FantasyFrame mode={mode} theme={theme} oracleMode={oracleMode} />
 
         {/* 5 rubans marque-pages débordant physiquement à droite */}
         {mode === "expanded" && (
-          <BookmarkTabs activeTab={activeTab} onSelectTab={onSelectTab} />
+          <BookmarkTabs
+            theme={theme}
+            activeTab={activeTab}
+            onSelectTab={onSelectTab}
+          />
         )}
 
         {/* Conteneur interne clippé au bord du panneau */}
         <div className="relative z-10 flex h-full w-full flex-col overflow-hidden rounded-[15px]">
           <FloatingDock
             mode={mode}
+            theme={theme}
             activeTab={activeTab}
             searchQuery={searchQuery}
             oracleMode={oracleMode}
             matteOpacity={matteOpacity}
             searchInputRef={searchInputRef}
+            onThemeChange={onThemeChange}
             onSearchChange={onSearchChange}
             onSearchSubmit={onSearchSubmit}
             onToggleOracleMode={onToggleOracleMode}
@@ -101,7 +113,7 @@ export function OverlayShell({
               id={`panel-${activeTab}`}
               role="tabpanel"
               aria-labelledby={`bookmark-tab-${activeTab}`}
-              className="herbarium-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-4 pb-4"
+              className="herbarium-scroll flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-3.5 pb-4"
             >
               {windowError && (
                 <div className="mb-3 rounded-lg border border-plum/50 bg-plum/12 px-3 py-2 text-xs text-parchment">

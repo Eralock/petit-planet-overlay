@@ -239,7 +239,7 @@ export function SettingsModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[86vh] w-full max-w-[660px] flex-col overflow-hidden rounded-2xl border border-[#D4BC82]/55 bg-[#1F312F]/96 text-[#F6F1E7] shadow-[0_20px_60px_rgba(0,0,0,0.6)]">
+      <div className="flex max-h-[86vh] w-full max-w-[660px] flex-col overflow-hidden rounded-2xl border border-[var(--theme-popover-border)] bg-[var(--theme-popover-bg)] text-[var(--theme-text-primary)] shadow-[0_20px_60px_rgba(0,0,0,0.6)]">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
@@ -269,7 +269,7 @@ export function SettingsModal({
           {/* Sidebar */}
           <nav
             aria-label="Sections des paramètres"
-            className="flex w-[164px] shrink-0 flex-col gap-1 border-r border-white/10 bg-[#182725]/60 p-2.5"
+            className="flex w-[164px] shrink-0 flex-col gap-1 border-r border-white/10 bg-[var(--theme-ink-deep)]/65 p-2.5"
           >
             {SECTIONS.map((item) => {
               const Icon = item.icon;
@@ -282,11 +282,11 @@ export function SettingsModal({
                   className={[
                     "flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors",
                     active
-                      ? "border-[#D4BC82]/55 bg-[#2D4742] text-[#F6F1E7]"
-                      : "border-transparent text-[#B8C6C0] hover:bg-white/5 hover:text-[#F6F1E7]",
+                      ? "border-[var(--theme-border-strong)] bg-[var(--theme-button-bg)] text-[var(--theme-text-primary)]"
+                      : "border-transparent text-[var(--theme-text-muted)] hover:bg-white/5 hover:text-[var(--theme-text-primary)]",
                   ].join(" ")}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0 text-[#E3C178]" />
+                  <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--theme-gold)]" />
                   <span>{item.label}</span>
                 </button>
               );

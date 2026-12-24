@@ -123,7 +123,7 @@ export function OracleView({
         className={[
           "flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border px-3.5 py-2.5 transition-colors",
           oracleMode
-            ? "border-stellar/60 bg-[#25241B]/75"
+            ? "border-stellar/60 bg-ink-deep/80"
             : "border-border-subtle bg-surface-card",
         ].join(" ")}
       >
@@ -285,7 +285,7 @@ export function OracleView({
         ))}
 
         {loading && (
-          <div className="flex items-center gap-2.5 rounded-[var(--radius-card)] border border-stellar/45 bg-[#25241B]/70 px-3.5 py-3 text-xs text-stellar">
+          <div className="flex items-center gap-2.5 rounded-[var(--radius-card)] border border-stellar/45 bg-ink-deep/75 px-3.5 py-3 text-xs text-stellar">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>
               Consultation de l'Oracle ({settings.model})

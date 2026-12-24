@@ -6,14 +6,14 @@ import {
   type RefObject,
 } from "react";
 import {
+  Check,
   GripVertical,
-  Maximize2,
-  Minimize2,
   Minus,
   Search,
   Settings,
   SlidersHorizontal,
   Sprout,
+  Square,
   X,
 } from "lucide-react";
 import {
@@ -21,6 +21,12 @@ import {
   type TabId,
   type WindowMode,
 } from "../../theme/navigation";
+import {
+  getNextUiTheme,
+  getUiTheme,
+  UI_THEME_LIST,
+  type UiThemeId,
+} from "../../theme/themes";
 import { StellarStarIcon, TabIcon } from "../bookmarks/BookmarkIcons";
 import {
   QuickSearchDropdown,
@@ -29,11 +35,13 @@ import {
 
 interface FloatingDockProps {
   mode: WindowMode;
+  theme: UiThemeId;
   activeTab: TabId;
   searchQuery: string;
   oracleMode: boolean;
   matteOpacity: number;
   searchInputRef: RefObject<HTMLInputElement | null>;
+  onThemeChange: (theme: UiThemeId) => void;
   onSearchChange: (value: string) => void;
   onSearchSubmit: () => void;
   onToggleOracleMode: () => void;
@@ -47,13 +55,55 @@ interface FloatingDockProps {
   onAskOracleFromSearch: (query: string) => void;
 }
 
+function HalloweenBrandIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      {/* Croissant de lune doré */}
+      <path
+        d="M15.8 4.4A8.1 8.1 0 1 0 19.6 17.5A6.5 6.5 0 0 1 15.8 4.4Z"
+        fill="#F4D37C"
+      />
+      {/* Mini-feuille d'automne / étoile */}
+      <path
+        d="M15.6 8.3L16.5 10.6L18.8 11.5L16.5 12.4L15.6 14.7L14.7 12.4L12.4 11.5L14.7 10.6L15.6 8.3Z"
+        fill="#E69A4C"
+      />
+    </svg>
+  );
+}
+
+function SakuraFlowerIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="12" cy="6.8" r="3.4" fill="#F4B2C2" />
+      <circle cx="17" cy="10.4" r="3.4" fill="#F4B2C2" />
+      <circle cx="15.1" cy="16.2" r="3.4" fill="#F4B2C2" />
+      <circle cx="8.9" cy="16.2" r="3.4" fill="#F4B2C2" />
+      <circle cx="7" cy="10.4" r="3.4" fill="#F4B2C2" />
+      <circle cx="12" cy="12" r="2.2" fill="#F0C258" />
+    </svg>
+  );
+}
+
 export function FloatingDock({
   mode,
+  theme,
   activeTab,
   searchQuery,
   oracleMode,
   matteOpacity,
   searchInputRef,
+  onThemeChange,
   onSearchChange,
   onSearchSubmit,
   onToggleOracleMode,
@@ -71,6 +121,7 @@ export function FloatingDock({
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const optionsBoxRef = useRef<HTMLDivElement | null>(null);
   const opacityPct = Math.round(matteOpacity * 100);
+  const themeDef = getUiTheme(theme);
 
   useEffect(() => {
     const handlePointerDown = (event: MouseEvent) => {
@@ -113,7 +164,7 @@ export function FloatingDock({
       data-tauri-drag-region
       className={[
         "relative z-30 flex h-[50px] shrink-0 items-center justify-between gap-3 px-4 transition-colors duration-200",
-        mode === "expanded" ? "border-b border-[#D4BC82]/22" : "",
+        mode === "expanded" ? "border-b border-[var(--theme-divider)]" : "",
       ].join(" ")}
     >
       {/* Poignée drag & identité Petit Planet */}
@@ -124,19 +175,23 @@ export function FloatingDock({
         <span
           data-tauri-drag-region
           title="Déplacer l'overlay"
-          className="flex h-6 w-4 cursor-grab items-center justify-center rounded text-[#A3B6AF]/70 hover:text-[#F6F1E7] active:cursor-grabbing"
+          className="flex h-6 w-4 cursor-grab items-center justify-center rounded text-[var(--theme-text-muted)]/75 hover:text-[var(--theme-text-primary)] active:cursor-grabbing"
         >
           <GripVertical className="pointer-events-none h-3.5 w-3.5" />
         </span>
 
-        <Sprout
-          className="pointer-events-none h-4 w-4 text-[#8DBB99]"
-          aria-hidden="true"
-        />
+        {theme === "halloween" ? (
+          <HalloweenBrandIcon className="pointer-events-none h-[19px] w-[19px]" />
+        ) : (
+          <Sprout
+            className="pointer-events-none h-4 w-4 text-[#8DBB99]"
+            aria-hidden="true"
+          />
+        )}
 
         <span
           data-tauri-drag-region
-          className="pointer-events-none font-display text-[19px] font-semibold tracking-wide text-[#F6F1E7]"
+          className="pointer-events-none font-display text-[19px] font-semibold tracking-wide text-[var(--theme-text-primary)]"
         >
           Petit Planet
         </span>
@@ -150,16 +205,16 @@ export function FloatingDock({
         <form
           onSubmit={handleSubmit}
           className={[
-            "flex h-8 w-full max-w-[330px] items-center gap-2 rounded-full border px-3.5 transition-all duration-200 ease-[var(--ease-botanical)]",
+            "flex h-8 w-full max-w-[320px] items-center gap-2 rounded-full border px-3.5 transition-all duration-200 ease-[var(--ease-botanical)]",
             oracleMode
               ? "oracle-dock-ring"
-              : "border-[#A6C4BA]/22 bg-[#324B46]/85 focus-within:border-[#D4BC82]/60",
+              : "border-[var(--theme-search-border)] bg-[var(--theme-search-bg)] focus-within:border-[var(--theme-search-focus)]",
           ].join(" ")}
         >
           {oracleMode ? (
-            <StellarStarIcon className="h-3.5 w-3.5 shrink-0 text-[#E8C057]" />
+            <StellarStarIcon className="h-3.5 w-3.5 shrink-0 text-[var(--theme-gold)]" />
           ) : (
-            <Search className="h-3.5 w-3.5 shrink-0 text-[#A3B6AF]" />
+            <Search className="h-3.5 w-3.5 shrink-0 text-[var(--theme-text-muted)]" />
           )}
 
           <input
@@ -188,7 +243,7 @@ export function FloatingDock({
                 ? "Question pour l'Oracle IA"
                 : "Recherche rapide dans l'overlay"
             }
-            className="min-w-0 flex-1 bg-transparent text-xs text-[#F6F1E7] placeholder:text-[#A3B6AF] focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-xs text-[var(--theme-text-primary)] placeholder:text-[var(--theme-text-muted)] focus:outline-none"
           />
 
           {searchQuery.length > 0 && (
@@ -199,7 +254,7 @@ export function FloatingDock({
                 setDropdownOpen(false);
               }}
               aria-label="Effacer la recherche"
-              className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#A3B6AF] transition-colors hover:bg-white/10 hover:text-[#F6F1E7]"
+              className="flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--theme-text-muted)] transition-colors hover:bg-white/10 hover:text-[var(--theme-text-primary)]"
             >
               <X className="h-3 w-3" />
             </button>
@@ -219,7 +274,7 @@ export function FloatingDock({
         )}
       </div>
 
-      {/* Contrôles droite : icônes rapides en mode dock + Mode IA séparé + Options + Fenêtre */}
+      {/* Contrôles droite : icônes rapides (dock) + Switch Thème + Mode IA + Popover + Fenêtre */}
       <div className="flex shrink-0 items-center gap-2">
         {mode === "dock" && (
           <div className="flex items-center gap-1 pr-1">
@@ -234,10 +289,10 @@ export function FloatingDock({
                   aria-label={`Ouvrir ${tab.label}`}
                   className={[
                     "flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border transition-all duration-150",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bamboo/80",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar/80",
                     isActive
-                      ? "border-[#D4BC82]/55 bg-[#334E48]/90 text-[#F6F1E7]"
-                      : "border-transparent text-[#D7D2C6]/80 hover:border-white/15 hover:bg-white/5 hover:text-[#F6F1E7]",
+                      ? "border-[var(--theme-border-strong)] bg-[var(--theme-pill-active-bg)] text-[var(--theme-text-primary)]"
+                      : "border-transparent text-[var(--theme-text-secondary)]/80 hover:border-white/15 hover:bg-white/5 hover:text-[var(--theme-text-primary)]",
                   ].join(" ")}
                 >
                   <TabIcon tabId={tab.id} className="h-3.5 w-3.5" />
@@ -247,7 +302,27 @@ export function FloatingDock({
           </div>
         )}
 
-        {/* Pilule dorée Mode IA séparée */}
+        {/* Bouton Switch de Thème dédié (juste à gauche de Mode IA) */}
+        <button
+          type="button"
+          data-testid="theme-switch-button"
+          onClick={() => onThemeChange(getNextUiTheme(theme))}
+          title={`Thème actif : ${themeDef.name} — Cliquer pour basculer`}
+          aria-label={`Changer de thème (actuel : ${themeDef.shortName})`}
+          className={[
+            "flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--theme-pill-border)] bg-[var(--theme-pill-bg)] text-[11px] font-medium text-[var(--theme-text-secondary)] transition-all duration-150 hover:border-[var(--theme-border-strong)] hover:bg-[var(--theme-pill-bg-hover)] hover:text-[var(--theme-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar/80",
+            mode === "dock" ? "w-7 px-0" : "px-2.5",
+          ].join(" ")}
+        >
+          {theme === "halloween" ? (
+            <HalloweenBrandIcon className="h-3.5 w-3.5 shrink-0" />
+          ) : (
+            <SakuraFlowerIcon className="h-3.5 w-3.5 shrink-0" />
+          )}
+          {mode === "expanded" && <span>{themeDef.shortName}</span>}
+        </button>
+
+        {/* Pilule dorée Mode IA lumineuse */}
         <button
           type="button"
           onClick={() => {
@@ -262,40 +337,85 @@ export function FloatingDock({
           }
           className={[
             "flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all duration-200",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C057]",
-            oracleMode
-              ? "border-[#FAF0C8] bg-gradient-to-b from-[#DFC078] to-[#B79348] text-[#221D12] shadow-[0_0_16px_rgba(227,193,120,0.55)]"
-              : "border-[#EED9A4]/85 bg-gradient-to-b from-[#C9AA67] to-[#9E8146] text-[#FFF9EC] shadow-[0_0_14px_rgba(227,193,120,0.35)] hover:brightness-110",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar",
+            oracleMode ? themeDef.aiButton.active : themeDef.aiButton.inactive,
           ].join(" ")}
         >
-          <StellarStarIcon className="h-3.5 w-3.5" />
+          <StellarStarIcon
+            className={["h-3.5 w-3.5", themeDef.aiButton.iconClass].join(" ")}
+          />
           <span>Mode IA</span>
         </button>
 
-        {/* Popover discret d'options (Verre mat & raccourcis) */}
+        {/* Popover discret d'options (Thèmes, Verre mat & raccourcis) */}
         <div ref={optionsBoxRef} className="relative">
           <button
             type="button"
             onClick={() => setOptionsOpen((prev) => !prev)}
             aria-expanded={optionsOpen}
-            aria-label="Options d'affichage et raccourcis"
-            title="Opacité verre mat & raccourcis"
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[#A3B6AF] transition-colors hover:bg-white/10 hover:text-[#F6F1E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar/80"
+            aria-label="Thèmes, opacité et raccourcis"
+            title="Thèmes, opacité verre mat & raccourcis"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--theme-text-muted)] transition-colors hover:bg-white/10 hover:text-[var(--theme-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar/80"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
           </button>
 
           {optionsOpen && (
-            <div className="absolute top-9 right-0 z-50 w-56 rounded-xl border border-[#D4BC82]/45 bg-[#223633]/95 p-3 shadow-xl backdrop-blur-md">
+            <div className="absolute top-9 right-0 z-50 w-60 rounded-xl border border-[var(--theme-popover-border)] bg-[var(--theme-popover-bg)] p-3 shadow-2xl backdrop-blur-md">
+              {/* Sélecteur de thème avec aperçu pastilles */}
               <div className="space-y-1.5">
+                <p className="text-[11px] font-medium text-[var(--theme-text-secondary)]">
+                  Thème de l&apos;interface
+                </p>
+                <div className="flex flex-col gap-1.5">
+                  {UI_THEME_LIST.map((item) => {
+                    const selected = item.id === theme;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onThemeChange(item.id)}
+                        className={[
+                          "flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition-colors",
+                          selected
+                            ? "border-[var(--theme-border-strong)] bg-[var(--theme-pill-active-bg)] text-[var(--theme-text-primary)]"
+                            : "border-[var(--theme-border-subtle)] bg-white/[0.03] text-[var(--theme-text-secondary)] hover:bg-white/[0.07] hover:text-[var(--theme-text-primary)]",
+                        ].join(" ")}
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="flex items-center -space-x-1">
+                            {item.swatches.map((hex) => (
+                              <span
+                                key={hex}
+                                className="h-3 w-3 rounded-full border border-white/30"
+                                style={{ backgroundColor: hex }}
+                              />
+                            ))}
+                          </span>
+                          <span className="truncate font-medium">
+                            {item.shortName}
+                          </span>
+                        </span>
+                        {selected && (
+                          <Check className="h-3.5 w-3.5 shrink-0 text-[var(--theme-gold)]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-2.5 space-y-1.5 border-t border-white/10 pt-2.5">
                 <div className="flex items-center justify-between text-[11px]">
                   <label
                     htmlFor="matte-opacity-range"
-                    className="font-medium text-[#D7D2C6]"
+                    className="font-medium text-[var(--theme-text-secondary)]"
                   >
                     Verre mat
                   </label>
-                  <span className="font-mono text-[#F6F1E7]">{opacityPct}%</span>
+                  <span className="font-mono text-[var(--theme-text-primary)]">
+                    {opacityPct}%
+                  </span>
                 </div>
                 <input
                   id="matte-opacity-range"
@@ -309,7 +429,7 @@ export function FloatingDock({
                 />
               </div>
 
-              <div className="mt-2.5 border-t border-white/10 pt-2 text-[10.5px] leading-relaxed text-[#A3B6AF]">
+              <div className="mt-2.5 border-t border-white/10 pt-2 text-[10.5px] leading-relaxed text-[var(--theme-text-muted)]">
                 <p className="font-mono">Alt+P · Afficher / Masquer</p>
                 <p className="font-mono">Ctrl+K · Recherche · Ctrl+I · IA</p>
                 <p className="font-mono">Esc · Réduire en dock</p>
@@ -321,23 +441,23 @@ export function FloatingDock({
                   setOptionsOpen(false);
                   onOpenSettings("updates");
                 }}
-                className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#D4BC82]/45 bg-[#2D4742] px-2.5 py-1.5 text-[11px] font-medium text-[#F6F1E7] transition-colors hover:border-[#D4BC82]/75 hover:bg-[#36554F]"
+                className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--theme-popover-border)] bg-[var(--theme-button-bg)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--theme-text-primary)] transition-colors hover:border-[var(--theme-border-strong)] hover:bg-[var(--theme-button-bg-hover)]"
               >
-                <Settings className="h-3.5 w-3.5 text-[#E3C178]" />
+                <Settings className="h-3.5 w-3.5 text-[var(--theme-gold)]" />
                 <span>Paramètres & Mises à jour</span>
               </button>
             </div>
           )}
         </div>
 
-        {/* Contrôles fenêtre minimalistes : — ⛶ × */}
-        <div className="flex items-center gap-0.5 pl-0.5 text-[#D7D2C6]">
+        {/* Contrôles fenêtre minimalistes : — ▢ × */}
+        <div className="flex items-center gap-0.5 pl-0.5 text-[var(--theme-text-secondary)]">
           <button
             type="button"
             onClick={onMinimizeToDock}
             title="Réduire en dock (Esc)"
             aria-label="Réduire en dock"
-            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded transition-colors hover:bg-white/10 hover:text-[#F6F1E7]"
+            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded transition-colors hover:bg-white/10 hover:text-[var(--theme-text-primary)]"
           >
             <Minus className="h-3.5 w-3.5" />
           </button>
@@ -353,13 +473,9 @@ export function FloatingDock({
             aria-label={
               mode === "dock" ? "Déplier l'overlay" : "Restaurer en dock"
             }
-            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded transition-colors hover:bg-white/10 hover:text-[#F6F1E7]"
+            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded transition-colors hover:bg-white/10 hover:text-[var(--theme-text-primary)]"
           >
-            {mode === "dock" ? (
-              <Maximize2 className="h-3 w-3" />
-            ) : (
-              <Minimize2 className="h-3 w-3" />
-            )}
+            <Square className="h-3 w-3" />
           </button>
 
           <button
@@ -367,7 +483,7 @@ export function FloatingDock({
             onClick={onHideWindow}
             title="Masquer l'overlay (Alt+P)"
             aria-label="Masquer l'overlay"
-            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded transition-colors hover:bg-white/10 hover:text-[#F6F1E7]"
+            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded transition-colors hover:bg-white/10 hover:text-[var(--theme-text-primary)]"
           >
             <X className="h-3.5 w-3.5" />
           </button>

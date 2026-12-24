@@ -186,7 +186,7 @@ export function ExtractedEntryCard({
                 category: e.target.value as EntryCategory,
               }))
             }
-            className="rounded border border-border-subtle bg-[#1B231E] px-2 py-1 text-xs text-parchment focus:border-stellar/70 focus:outline-none"
+            className="rounded border border-border-subtle bg-ink-deep px-2 py-1 text-xs text-parchment focus:border-stellar/70 focus:outline-none"
           >
             {ALL_CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
@@ -337,7 +337,7 @@ export function ExtractedEntryCard({
               <select
                 value={selectedMapId}
                 onChange={(e) => setSelectedMapId(e.target.value)}
-                className="rounded border border-border-subtle bg-[#1B231E] px-2 py-1 text-xs text-parchment focus:outline-none"
+                className="rounded border border-border-subtle bg-ink-deep px-2 py-1 text-xs text-parchment focus:outline-none"
               >
                 {maps.map((m) => (
                   <option key={m.id} value={m.id}>

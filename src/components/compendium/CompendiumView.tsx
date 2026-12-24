@@ -6,6 +6,7 @@ import {
   COMPENDIUM_CATEGORIES,
   type CompendiumCategory,
 } from "../../theme/navigation";
+import type { UiThemeId } from "../../theme/themes";
 import { CompendiumCard } from "./CompendiumCard";
 import { CompendiumHeader } from "./CompendiumHeader";
 import { EntryDetailDrawer } from "./EntryDetailDrawer";
@@ -18,6 +19,7 @@ import {
 } from "./compendiumUtils";
 
 interface CompendiumViewProps {
+  theme: UiThemeId;
   category: CompendiumCategory;
   searchQuery: string;
   focusedEntryId?: string | null;
@@ -29,7 +31,130 @@ const PAGE_SIZE = 40;
 const SEARCH_DEBOUNCE_MS = 150;
 const FETCH_LIMIT = 250;
 
-const BROWSER_PREVIEW_FISH: Entry[] = [
+const BROWSER_PREVIEW_FISH_HALLOWEEN: Entry[] = [
+  {
+    id: "preview-carpe-fantome",
+    category: "fish",
+    nameFr: "Carpe Fantôme",
+    nameEn: "Phantom Carp",
+    location: "Étang des Brumes",
+    region: "Bois d'Automne",
+    season: "Automne",
+    timeWindow: "Nuit",
+    weather: "Brume",
+    sellPrice: 450,
+    metadataJson: JSON.stringify({
+      rarity: "Commun",
+      thumbUrl: "/theme/halloween/fish-carpe-fantome.png",
+    }),
+    sourceUrl: "",
+    isUserVerified: true,
+    isCollected: true,
+    updatedAt: "2026-12-24",
+  },
+  {
+    id: "preview-gobie-citrouille",
+    category: "fish",
+    nameFr: "Gobie Citrouille",
+    nameEn: "Pumpkin Goby",
+    location: "Ruisseau des Courges",
+    region: "Hameau d'Automne",
+    season: "Automne",
+    timeWindow: "Soir",
+    weather: "Clair",
+    sellPrice: 1200,
+    metadataJson: JSON.stringify({
+      rarity: "Rare",
+      thumbUrl: "/theme/halloween/fish-gobie-citrouille.png",
+    }),
+    sourceUrl: "",
+    isUserVerified: true,
+    isCollected: true,
+    updatedAt: "2026-12-24",
+  },
+  {
+    id: "preview-koi-eclipse",
+    category: "fish",
+    nameFr: "Koi Éclipse",
+    nameEn: "Eclipse Koi",
+    location: "Bassin de la Pleine Lune",
+    region: "Sanctuaire Nocturne",
+    season: "Automne",
+    timeWindow: "Nuit",
+    weather: "Étoilé",
+    sellPrice: 2400,
+    metadataJson: JSON.stringify({
+      rarity: "Épique",
+      thumbUrl: "/theme/halloween/fish-koi-eclipse.png",
+    }),
+    sourceUrl: "",
+    isUserVerified: true,
+    isCollected: true,
+    updatedAt: "2026-12-24",
+  },
+  {
+    id: "preview-vairon-ambre",
+    category: "fish",
+    nameFr: "Vairon Ambre",
+    nameEn: "Amber Minnow",
+    location: "Rivière d'Érable",
+    region: "Bois d'Automne",
+    season: "Automne",
+    timeWindow: "Jour",
+    weather: "Clair",
+    sellPrice: 350,
+    metadataJson: JSON.stringify({
+      rarity: "Commun",
+      thumbUrl: "/theme/halloween/fish-vairon-ambre.png",
+    }),
+    sourceUrl: "",
+    isUserVerified: true,
+    isCollected: true,
+    updatedAt: "2026-12-24",
+  },
+  {
+    id: "preview-loche-lunaire",
+    category: "fish",
+    nameFr: "Loche Lunaire",
+    nameEn: "Lunar Loach",
+    location: "Mare du Saule",
+    region: "Vallée Sereine",
+    season: "Automne",
+    timeWindow: "Soir",
+    weather: "Nuageux",
+    sellPrice: 600,
+    metadataJson: JSON.stringify({
+      rarity: "Peu commun",
+      thumbUrl: "/theme/halloween/fish-loche-lunaire.png",
+    }),
+    sourceUrl: "",
+    isUserVerified: true,
+    isCollected: true,
+    updatedAt: "2026-12-24",
+  },
+  {
+    id: "preview-dorade-astrale",
+    category: "fish",
+    nameFr: "Dorade Astrale",
+    nameEn: "Astral Bream",
+    location: "Mer Stellaire",
+    region: "Rivage Sud",
+    season: "Hiver",
+    timeWindow: "Nuit",
+    weather: "Pluie",
+    sellPrice: 3100,
+    metadataJson: JSON.stringify({
+      rarity: "Légendaire",
+      thumbUrl: "/theme/halloween/fish-dorade-astrale.png",
+    }),
+    sourceUrl: "",
+    isUserVerified: true,
+    isCollected: true,
+    updatedAt: "2026-12-24",
+  },
+];
+
+const BROWSER_PREVIEW_FISH_SAKURA: Entry[] = [
   {
     id: "preview-carpe-celadon",
     category: "fish",
@@ -153,12 +278,17 @@ const BROWSER_PREVIEW_FISH: Entry[] = [
 ];
 
 export function CompendiumView({
+  theme,
   category,
   searchQuery,
   focusedEntryId,
   onClearFocusedEntry,
   onSelectCategory,
 }: CompendiumViewProps) {
+  const previewFishList =
+    theme === "halloween"
+      ? BROWSER_PREVIEW_FISH_HALLOWEEN
+      : BROWSER_PREVIEW_FISH_SAKURA;
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -217,7 +347,7 @@ export function CompendiumView({
           const q = debouncedQuery.trim().toLowerCase();
           const previewList =
             category === "fish"
-              ? BROWSER_PREVIEW_FISH.filter(
+              ? previewFishList.filter(
                   (item) =>
                     !q ||
                     item.nameFr.toLowerCase().includes(q) ||
@@ -260,7 +390,7 @@ export function CompendiumView({
     return () => {
       cancelled = true;
     };
-  }, [category, debouncedQuery, reloadNonce]);
+  }, [category, debouncedQuery, reloadNonce, previewFishList]);
 
   useEffect(() => {
     const isBrowserPreview =
@@ -298,13 +428,13 @@ export function CompendiumView({
       typeof window !== "undefined" && !("__TAURI_INTERNALS__" in window);
     const filtered = filterEntries(entries, filters, category);
     if (isBrowserPreview && category === "fish" && !hasActiveFilters(filters)) {
-      const order = new Map(BROWSER_PREVIEW_FISH.map((e, i) => [e.id, i]));
+      const order = new Map(previewFishList.map((e, i) => [e.id, i]));
       return [...filtered].sort(
         (a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99),
       );
     }
     return filtered;
-  }, [entries, filters, category]);
+  }, [entries, filters, category, previewFishList]);
 
   const collectedCount = useMemo(
     () => entries.filter((entry) => entry.isCollected).length,
@@ -430,6 +560,7 @@ export function CompendiumView({
   return (
     <div>
       <CompendiumHeader
+        theme={theme}
         category={category}
         totalCount={entries.length}
         collectedCount={collectedCount}
@@ -441,10 +572,10 @@ export function CompendiumView({
         onSyncWikis={handleSyncWikis}
       />
 
-      {/* Ligne de filtres pilules ultra-épurée */}
+      {/* Ligne de filtres pilules fidèle à la maquette */}
       <section
         aria-label="Filtres du compendium"
-        className="my-3 flex flex-wrap items-center gap-2"
+        className="my-3 flex items-center gap-2"
       >
         <PillSelect
           label="Saison"
@@ -471,36 +602,30 @@ export function CompendiumView({
           onChange={(val) => updateFilter("rarity", val)}
         />
 
+        {onSelectCategory && (
+          <PillSelect
+            label={
+              COMPENDIUM_CATEGORIES.find((c) => c.id === category)?.label ??
+              "Poissons"
+            }
+            value={category}
+            options={COMPENDIUM_CATEGORIES.map((c) => ({
+              value: c.id,
+              label: c.label,
+            }))}
+            allowEmpty={false}
+            muted
+            onChange={(val) => onSelectCategory(val as CompendiumCategory)}
+          />
+        )}
+
         <button
           type="button"
           onClick={() => setFilters(EMPTY_FILTERS)}
-          className="cursor-pointer px-2 text-xs text-[#9DB3AC] transition-colors hover:text-[#F6F1E7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C057]/80"
+          className="ml-auto cursor-pointer px-1 text-xs text-[var(--theme-text-muted)] transition-colors hover:text-[var(--theme-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar/80"
         >
           Réinitialiser
         </button>
-
-        {onSelectCategory && (
-          <div className="relative ml-auto">
-            <select
-              aria-label="Catégorie du compendium"
-              value={category}
-              onChange={(event) =>
-                onSelectCategory(event.target.value as CompendiumCategory)
-              }
-              className="h-[30px] cursor-pointer appearance-none rounded-full border border-[#84ABA0]/30 bg-[#2E4641]/90 pr-7 pl-3.5 text-xs text-[#E8E3D9] transition-colors hover:border-[#D4BC82]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C057]/80"
-            >
-              {COMPENDIUM_CATEGORIES.map((cat) => (
-                <option key={cat.id} value={cat.id} className="bg-[#223633]">
-                  {cat.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#A3B6AF]"
-              aria-hidden="true"
-            />
-          </div>
-        )}
       </section>
 
       {toggleError && (
@@ -527,16 +652,16 @@ export function CompendiumView({
           {Array.from({ length: 6 }).map((_, index) => (
             <div
               key={index}
-              className="h-[164px] animate-pulse rounded-[11px] border border-[#9AB6AD]/25 bg-[#304A45]/60"
+              className="h-[164px] animate-pulse rounded-[11px] border border-[var(--theme-card-border-uncollected)] bg-[var(--theme-card-bg-uncollected)]"
             />
           ))}
         </div>
       ) : visibleEntries.length === 0 ? (
-        <div className="rounded-[11px] border border-[#9AB6AD]/30 bg-[#304A45]/78 p-6 text-center">
-          <p className="font-display text-base font-semibold text-[#F6F1E7]">
+        <div className="rounded-[11px] border border-[var(--theme-card-border-uncollected)] bg-[var(--theme-card-bg-uncollected)] p-6 text-center">
+          <p className="font-display text-base font-semibold text-[var(--theme-text-primary)]">
             Aucune entrée trouvée
           </p>
-          <p className="mt-1 text-xs text-[#A3B6AF]">
+          <p className="mt-1 text-xs text-[var(--theme-text-muted)]">
             {entries.length === 0
               ? "La base locale est vide pour cette catégorie. Lance « Sync Wikis » pour importer les données."
               : "Ajuste les filtres actifs ou la recherche du dock."}
@@ -548,6 +673,7 @@ export function CompendiumView({
             {visibleEntries.map((entry) => (
               <CompendiumCard
                 key={entry.id}
+                theme={theme}
                 entry={entry}
                 isToggling={togglingIds.has(entry.id)}
                 onSelect={(item) => setSelectedEntryId(item.id)}
@@ -570,7 +696,7 @@ export function CompendiumView({
                     Math.min(prev + PAGE_SIZE, filteredEntries.length),
                   )
                 }
-                className="cursor-pointer rounded-full border border-[#84ABA0]/30 bg-[#2E4641]/90 px-4 py-1.5 text-xs text-[#E8E3D9] transition-colors hover:border-[#D4BC82]/60 hover:text-[#F6F1E7]"
+                className="cursor-pointer rounded-full border border-[var(--theme-pill-border)] bg-[var(--theme-pill-bg)] px-4 py-1.5 text-xs text-[var(--theme-text-secondary)] transition-colors hover:border-[var(--theme-border-strong)] hover:text-[var(--theme-text-primary)]"
               >
                 Afficher plus (
                 {Math.min(PAGE_SIZE, filteredEntries.length - visibleCount)} sur{" "}
@@ -593,39 +719,139 @@ export function CompendiumView({
   );
 }
 
+type PillOption = string | { value: string; label: string };
+
 function PillSelect({
   label,
   value,
   options,
   onChange,
+  allowEmpty = true,
+  muted = false,
 }: {
   label: string;
   value: string;
-  options: string[];
+  options: PillOption[];
   onChange: (value: string) => void;
+  allowEmpty?: boolean;
+  muted?: boolean;
 }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  const normalized = useMemo(
+    () =>
+      options.map((opt) =>
+        typeof opt === "string" ? { value: opt, label: opt } : opt,
+      ),
+    [options],
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [open]);
+
+  const activeOption = normalized.find((opt) => opt.value === value);
+  const displayLabel = activeOption ? activeOption.label : label;
+  const isFiltered = allowEmpty && value !== "";
+
   return (
-    <div className="relative inline-flex items-center">
-      <select
+    <div ref={rootRef} className="relative inline-flex items-center">
+      <button
+        type="button"
         aria-label={label}
-        value={value}
-        disabled={options.length === 0}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-[30px] max-w-[140px] cursor-pointer appearance-none rounded-full border border-[#84ABA0]/30 bg-[#2E4641]/90 pr-7 pl-3.5 text-xs text-[#E8E3D9] transition-colors hover:border-[#D4BC82]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C057]/80 disabled:cursor-not-allowed disabled:opacity-50"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={normalized.length === 0}
+        onClick={() => setOpen((prev) => !prev)}
+        className={[
+          "inline-flex h-[30px] max-w-[150px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs transition-colors",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar/80 disabled:cursor-not-allowed disabled:opacity-50",
+          isFiltered
+            ? "border-[var(--theme-pill-active-border)] bg-[var(--theme-pill-active-bg)] text-[var(--theme-text-primary)]"
+            : muted
+              ? "border-[var(--theme-pill-border)] bg-[var(--theme-pill-bg)] text-[var(--theme-text-muted)] hover:border-[var(--theme-border-strong)] hover:bg-[var(--theme-pill-bg-hover)] hover:text-[var(--theme-text-primary)]"
+              : "border-[var(--theme-pill-border)] bg-[var(--theme-pill-bg)] text-[var(--theme-text-secondary)] hover:border-[var(--theme-border-strong)] hover:bg-[var(--theme-pill-bg-hover)] hover:text-[var(--theme-text-primary)]",
+        ].join(" ")}
       >
-        <option value="" className="bg-[#223633]">
-          {label}
-        </option>
-        {options.map((opt) => (
-          <option key={opt} value={opt} className="bg-[#223633]">
-            {opt}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#A3B6AF]"
-        aria-hidden="true"
-      />
+        <span className="truncate">{displayLabel}</span>
+        <ChevronDown
+          className={[
+            "h-3 w-3 shrink-0 text-[var(--theme-text-muted)] transition-transform duration-150",
+            open ? "rotate-180" : "",
+          ].join(" ")}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          aria-label={label}
+          className="herbarium-scroll absolute top-[calc(100%+6px)] left-0 z-50 max-h-56 min-w-[136px] overflow-y-auto rounded-xl border border-[var(--theme-popover-border)] bg-[var(--theme-popover-bg)] p-1 shadow-xl backdrop-blur-md"
+        >
+          {allowEmpty && (
+            <button
+              type="button"
+              role="option"
+              aria-selected={value === ""}
+              onClick={() => {
+                onChange("");
+                setOpen(false);
+              }}
+              className={[
+                "flex w-full cursor-pointer items-center rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors",
+                value === ""
+                  ? "bg-[var(--theme-pill-active-bg)] font-medium text-[var(--theme-text-primary)]"
+                  : "text-[var(--theme-text-muted)] hover:bg-white/5 hover:text-[var(--theme-text-primary)]",
+              ].join(" ")}
+            >
+              Tous ({label})
+            </button>
+          )}
+          {normalized.map((opt) => {
+            const selected = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={[
+                  "flex w-full cursor-pointer items-center rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors",
+                  selected
+                    ? "bg-[var(--theme-pill-active-bg)] font-medium text-[var(--theme-text-primary)]"
+                    : "text-[var(--theme-text-secondary)] hover:bg-white/5 hover:text-[var(--theme-text-primary)]",
+                ].join(" ")}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

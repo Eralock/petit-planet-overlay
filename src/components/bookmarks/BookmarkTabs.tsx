@@ -1,41 +1,21 @@
 import { useRef, type KeyboardEvent } from "react";
 import { TAB_DEFINITIONS, type TabId } from "../../theme/navigation";
+import { getUiTheme, type UiThemeId } from "../../theme/themes";
 import { StellarStarIcon } from "./BookmarkIcons";
 
 interface BookmarkTabsProps {
+  theme: UiThemeId;
   activeTab: TabId;
   onSelectTab: (tab: TabId) => void;
 }
 
-const RIBBON_STYLES: Record<
-  TabId,
-  { bg: string; text: string; activeGlow?: string }
-> = {
-  compendium: {
-    bg: "bg-gradient-to-b from-[#658F7D] to-[#4E7464]",
-    text: "text-[#F7F3EA]",
-  },
-  neighbors: {
-    bg: "bg-gradient-to-b from-[#A0506C] to-[#823C55]",
-    text: "text-[#FBF2F5]",
-  },
-  map: {
-    bg: "bg-gradient-to-b from-[#C69C53] to-[#A67E3D]",
-    text: "text-[#FFF9EC]",
-  },
-  notes: {
-    bg: "bg-gradient-to-b from-[#809874] to-[#657C5B]",
-    text: "text-[#F6F4EC]",
-  },
-  ai: {
-    bg: "bg-gradient-to-b from-[#EED69A] to-[#D8B870]",
-    text: "text-[#2B2518]",
-    activeGlow: "drop-shadow-[0_0_10px_rgba(238,214,154,0.42)]",
-  },
-};
-
-export function BookmarkTabs({ activeTab, onSelectTab }: BookmarkTabsProps) {
+export function BookmarkTabs({
+  theme,
+  activeTab,
+  onSelectTab,
+}: BookmarkTabsProps) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const themeDef = getUiTheme(theme);
 
   const handleTabKeyDown = (
     event: KeyboardEvent<HTMLButtonElement>,
@@ -67,11 +47,14 @@ export function BookmarkTabs({ activeTab, onSelectTab }: BookmarkTabsProps) {
       aria-label="Navigation par marque-pages"
       role="tablist"
       aria-orientation="vertical"
-      className="absolute top-[82px] left-[calc(100%-2px)] z-20 flex flex-col gap-2 drop-shadow-[0_4px_8px_rgba(10,16,14,0.45)]"
+      className={[
+        "absolute left-[calc(100%-2px)] z-20 flex flex-col gap-2 drop-shadow-[0_4px_10px_rgba(10,8,18,0.52)] transition-[top] duration-200",
+        themeDef.bookmarkTopClass,
+      ].join(" ")}
     >
       {TAB_DEFINITIONS.map((tab, index) => {
         const isActive = tab.id === activeTab;
-        const style = RIBBON_STYLES[tab.id];
+        const style = themeDef.ribbons[tab.id];
         const isAi = tab.id === "ai";
 
         return (
@@ -93,18 +76,30 @@ export function BookmarkTabs({ activeTab, onSelectTab }: BookmarkTabsProps) {
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar/85",
               style.bg,
               style.text,
-              isActive ? "w-[112px]" : "w-[104px] opacity-92 hover:w-[108px] hover:opacity-100",
+              isActive
+                ? "w-[106px]"
+                : "w-[96px] opacity-94 hover:w-[102px] hover:opacity-100",
               style.activeGlow ?? "",
             ].join(" ")}
           >
-            {/* Double filet interne du ruban */}
+            {/* Coutures pointillées (Halloween) ou filet continu (Sakura) */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 inset-y-[3px] border-y border-white/25"
+              className={[
+                "pointer-events-none absolute inset-x-0 inset-y-[3px] border-y",
+                themeDef.bookmarkStitched
+                  ? "border-dashed border-white/30"
+                  : "border-white/25",
+              ].join(" ")}
             />
 
             {isAi && (
-              <StellarStarIcon className="relative z-10 h-3 w-3 shrink-0 text-[#2B2518]" />
+              <StellarStarIcon
+                className={[
+                  "relative z-10 h-3 w-3 shrink-0",
+                  style.starColor ?? "text-[#2A1F14]",
+                ].join(" ")}
+              />
             )}
 
             <span className="relative z-10 whitespace-nowrap font-display text-[13.5px] font-semibold tracking-[0.01em]">

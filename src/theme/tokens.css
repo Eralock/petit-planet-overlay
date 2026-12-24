@@ -1,21 +1,21 @@
-@theme {
-  /* Palette Herbier Sakura & Bambou */
-  --color-bamboo: #8DBB99;
-  --color-celadon: #4A7864;
-  --color-parchment: #F6F1E7;
-  --color-parchment-soft: #D7D2C6;
-  --color-parchment-muted: #A3B6AF;
-  --color-plum: #F1A7B7;
-  --color-stellar: #E8C057;
-  --color-ink: #223633;
-  --color-ink-deep: #182926;
+@theme inline {
+  /* Palette sémantique pilotée par le thème actif (data-theme="halloween" | "sakura") */
+  --color-bamboo: var(--theme-bamboo);
+  --color-celadon: var(--theme-celadon);
+  --color-parchment: var(--theme-text-primary);
+  --color-parchment-soft: var(--theme-text-secondary);
+  --color-parchment-muted: var(--theme-text-muted);
+  --color-plum: var(--theme-plum);
+  --color-stellar: var(--theme-gold);
+  --color-ink: var(--theme-ink);
+  --color-ink-deep: var(--theme-ink-deep);
 
-  /* Surfaces & bordures sémantiques (verre mat jade + filet or) */
-  --color-surface-card: rgba(51, 78, 72, 0.82);
-  --color-surface-elevated: rgba(59, 89, 82, 0.90);
-  --color-border-subtle: rgba(154, 182, 173, 0.30);
-  --color-border-strong: rgba(212, 188, 130, 0.55);
-  --color-border-stellar: rgba(227, 193, 120, 0.75);
+  /* Surfaces & bordures sémantiques */
+  --color-surface-card: var(--theme-card-bg);
+  --color-surface-elevated: var(--theme-card-elevated);
+  --color-border-subtle: var(--theme-border-subtle);
+  --color-border-strong: var(--theme-border-strong);
+  --color-border-stellar: var(--theme-border-stellar);
 
   /* Typographie */
   --font-display: "Cormorant Garamond", "Palatino Linotype", Georgia, serif;
@@ -28,27 +28,161 @@
   --radius-card: 11px;
 }
 
-:root {
+:root,
+[data-theme="halloween"] {
   --matte-opacity: 0.88;
-  --surface-matte-bg: rgba(34, 54, 51, var(--matte-opacity));
   --paper-grain-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='0.55'/%3E%3C/svg%3E");
+
+  /* Halloween — Grimoire d'Automne (pipetté 1:1) */
+  --theme-panel-top: rgba(41, 31, 52, var(--matte-opacity));
+  --theme-panel-bottom: rgba(31, 23, 41, var(--matte-opacity));
+  --theme-panel-border: #DFA35E;
+  --theme-panel-inner-border: rgba(223, 163, 94, 0.34);
+  --theme-panel-shadow: 0 18px 46px rgba(14, 9, 22, 0.62);
+  --theme-panel-inset: rgba(250, 242, 230, 0.12);
+  --theme-divider: rgba(223, 163, 94, 0.24);
+
+  --theme-banner-border: rgba(223, 163, 94, 0.62);
+  --theme-banner-scrim-bottom: rgba(27, 19, 36, 0.78);
+  --theme-banner-scrim-left: rgba(27, 19, 36, 0.26);
+  --theme-sync-bg: rgba(75, 63, 86, 0.78);
+  --theme-sync-bg-hover: rgba(94, 78, 110, 0.88);
+  --theme-sync-border: rgba(229, 198, 154, 0.38);
+  --theme-counter-bg: rgba(34, 25, 46, 0.82);
+
+  --theme-search-bg: rgba(56, 44, 70, 0.85);
+  --theme-search-border: rgba(176, 152, 194, 0.24);
+  --theme-search-focus: rgba(223, 163, 94, 0.65);
+
+  --theme-pill-bg: rgba(48, 37, 62, 0.86);
+  --theme-pill-bg-hover: rgba(60, 47, 76, 0.94);
+  --theme-pill-border: rgba(176, 152, 194, 0.28);
+  --theme-pill-active-bg: rgba(74, 56, 94, 0.94);
+  --theme-pill-active-border: rgba(223, 163, 94, 0.74);
+
+  --theme-card-bg: rgba(55, 43, 68, 0.88);
+  --theme-card-bg-uncollected: rgba(47, 36, 59, 0.80);
+  --theme-card-bg-hover: rgba(66, 52, 82, 0.92);
+  --theme-card-elevated: rgba(69, 55, 86, 0.92);
+  --theme-card-border-collected: #C89B62;
+  --theme-card-border-collected-hover: #E6BC7B;
+  --theme-card-border-uncollected: rgba(176, 152, 194, 0.28);
+  --theme-card-shadow: inset 0 1px 0 rgba(250, 242, 230, 0.08), 0 4px 14px rgba(14, 9, 22, 0.36);
+
+  --theme-micro-pill-bg: rgba(36, 27, 48, 0.86);
+  --theme-micro-pill-border: rgba(176, 152, 194, 0.16);
+
+  --theme-popover-bg: rgba(34, 25, 46, 0.96);
+  --theme-popover-border: rgba(223, 163, 94, 0.48);
+  --theme-button-bg: rgba(58, 45, 74, 0.92);
+  --theme-button-bg-hover: rgba(75, 58, 95, 0.96);
+
+  --theme-text-primary: #FAF2E6;
+  --theme-text-secondary: #DFD2C4;
+  --theme-text-muted: #B3A3BE;
+  --theme-gold: #F0C258;
+  --theme-bamboo: #DFA35E;
+  --theme-celadon: #5A4178;
+  --theme-plum: #D47842;
+  --theme-ink: #291F34;
+  --theme-ink-deep: #1E1628;
+
+  --theme-border-subtle: rgba(176, 152, 194, 0.28);
+  --theme-border-strong: rgba(223, 163, 94, 0.56);
+  --theme-border-stellar: rgba(240, 194, 88, 0.78);
+
+  --theme-scroll-thumb: rgba(223, 163, 94, 0.34);
+  --theme-scroll-thumb-hover: rgba(223, 163, 94, 0.58);
+  --theme-slider-track: rgba(223, 163, 94, 0.30);
+  --theme-slider-border: #DFA35E;
+  --theme-oracle-ring-bg: rgba(34, 24, 44, 0.90);
 }
 
-/* Surface verre dépoli mat jade avec double filet doré */
+[data-theme="sakura"] {
+  /* Sakura & Bambou — Herbier */
+  --theme-panel-top: rgba(43, 68, 63, var(--matte-opacity));
+  --theme-panel-bottom: rgba(34, 54, 51, var(--matte-opacity));
+  --theme-panel-border: #D4BC82;
+  --theme-panel-inner-border: rgba(212, 188, 130, 0.28);
+  --theme-panel-shadow: 0 18px 44px rgba(10, 18, 16, 0.55);
+  --theme-panel-inset: rgba(246, 241, 231, 0.14);
+  --theme-divider: rgba(212, 188, 130, 0.22);
+
+  --theme-banner-border: rgba(212, 188, 130, 0.55);
+  --theme-banner-scrim-bottom: rgba(24, 41, 38, 0.52);
+  --theme-banner-scrim-left: rgba(31, 53, 50, 0.55);
+  --theme-sync-bg: rgba(75, 110, 104, 0.68);
+  --theme-sync-bg-hover: rgba(85, 123, 116, 0.78);
+  --theme-sync-border: rgba(255, 255, 255, 0.25);
+  --theme-counter-bg: rgba(30, 50, 46, 0.75);
+
+  --theme-search-bg: rgba(50, 75, 70, 0.85);
+  --theme-search-border: rgba(166, 196, 186, 0.22);
+  --theme-search-focus: rgba(212, 188, 130, 0.60);
+
+  --theme-pill-bg: rgba(36, 56, 52, 0.84);
+  --theme-pill-bg-hover: rgba(44, 68, 63, 0.92);
+  --theme-pill-border: rgba(166, 196, 186, 0.24);
+  --theme-pill-active-bg: rgba(53, 81, 75, 0.92);
+  --theme-pill-active-border: rgba(212, 188, 130, 0.65);
+
+  --theme-card-bg: rgba(53, 81, 75, 0.85);
+  --theme-card-bg-uncollected: rgba(48, 74, 69, 0.78);
+  --theme-card-bg-hover: rgba(59, 89, 82, 0.90);
+  --theme-card-elevated: rgba(59, 89, 82, 0.90);
+  --theme-card-border-collected: #C8B27A;
+  --theme-card-border-collected-hover: #E2CC92;
+  --theme-card-border-uncollected: rgba(154, 182, 173, 0.30);
+  --theme-card-shadow: inset 0 1px 0 rgba(246, 241, 231, 0.08), 0 4px 14px rgba(8, 14, 12, 0.28);
+
+  --theme-micro-pill-bg: rgba(36, 57, 53, 0.85);
+  --theme-micro-pill-border: rgba(255, 255, 255, 0.10);
+
+  --theme-popover-bg: rgba(34, 54, 51, 0.95);
+  --theme-popover-border: rgba(212, 188, 130, 0.45);
+  --theme-button-bg: #2D4742;
+  --theme-button-bg-hover: #36554F;
+
+  --theme-text-primary: #F6F1E7;
+  --theme-text-secondary: #D7D2C6;
+  --theme-text-muted: #A3B6AF;
+  --theme-gold: #E8C057;
+  --theme-bamboo: #8DBB99;
+  --theme-celadon: #4A7864;
+  --theme-plum: #F1A7B7;
+  --theme-ink: #223633;
+  --theme-ink-deep: #182926;
+
+  --theme-border-subtle: rgba(154, 182, 173, 0.30);
+  --theme-border-strong: rgba(212, 188, 130, 0.55);
+  --theme-border-stellar: rgba(227, 193, 120, 0.75);
+
+  --theme-scroll-thumb: rgba(123, 163, 130, 0.32);
+  --theme-scroll-thumb-hover: rgba(123, 163, 130, 0.55);
+  --theme-slider-track: rgba(136, 179, 144, 0.28);
+  --theme-slider-border: #88B390;
+  --theme-oracle-ring-bg: rgba(26, 28, 20, 0.88);
+}
+
+/* Surface verre dépoli mat pilotée par les variables du thème */
 .surface-matte {
   position: relative;
   background: linear-gradient(
     180deg,
-    rgba(43, 68, 63, var(--matte-opacity)) 0%,
-    rgba(34, 54, 51, var(--matte-opacity)) 100%
+    var(--theme-panel-top) 0%,
+    var(--theme-panel-bottom) 100%
   );
   backdrop-filter: blur(22px) saturate(118%);
   -webkit-backdrop-filter: blur(22px) saturate(118%);
-  border: 1.5px solid #D4BC82;
+  border: 1.5px solid var(--theme-panel-border);
   border-radius: 16px;
   box-shadow:
-    0 18px 44px rgba(10, 18, 16, 0.55),
-    inset 0 1px 0 rgba(246, 241, 231, 0.14);
+    var(--theme-panel-shadow),
+    inset 0 1px 0 var(--theme-panel-inset);
+  transition:
+    background 220ms var(--ease-botanical),
+    border-color 220ms var(--ease-botanical),
+    box-shadow 220ms var(--ease-botanical);
 }
 
 .surface-matte::before {
@@ -58,7 +192,7 @@
   border-radius: inherit;
   background-image: var(--paper-grain-svg);
   background-size: 160px 160px;
-  opacity: 0.04;
+  opacity: 0.045;
   mix-blend-mode: overlay;
   pointer-events: none;
   z-index: 0;
@@ -69,18 +203,18 @@
   position: absolute;
   inset: 6px;
   border-radius: 11px;
-  border: 1px solid rgba(212, 188, 130, 0.28);
+  border: 1px solid var(--theme-panel-inner-border);
   pointer-events: none;
   z-index: 25;
 }
 
-/* Liseré Oracle IA discret (or stellaire, zéro néon) */
+/* Liseré Oracle IA discret */
 .oracle-dock-ring {
-  border-color: rgba(223, 188, 115, 0.72);
-  background-color: rgba(26, 28, 20, 0.88);
+  border-color: var(--theme-border-stellar);
+  background-color: var(--theme-oracle-ring-bg);
   box-shadow:
-    inset 0 0 0 1px rgba(223, 188, 115, 0.24),
-    0 0 14px rgba(223, 188, 115, 0.16);
+    inset 0 0 0 1px rgba(240, 194, 88, 0.24),
+    0 0 14px rgba(240, 194, 88, 0.18);
 }
 
 /* Marque-page ruban côté droit façon livre (encoche queue d'aronde à droite) */
@@ -106,11 +240,22 @@
   transform: translate3d(5px, 0, 0);
 }
 
-/* Liseré doux des cartes Herbier Sakura */
-.sakura-card {
-  box-shadow:
-    inset 0 1px 0 rgba(246, 241, 231, 0.08),
-    0 4px 14px rgba(8, 14, 12, 0.28);
+/* Liseré doux des cartes Compendium */
+.sakura-card,
+.theme-card {
+  box-shadow: var(--theme-card-shadow);
+}
+
+/* Suppression fiable de la flèche native des <select> pilules (Chromium/WebView2) */
+.pill-select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: none !important;
+}
+
+.pill-select::-ms-expand {
+  display: none;
 }
 
 /* Slider d'opacité du verre mat */
@@ -119,7 +264,7 @@
   appearance: none;
   height: 4px;
   border-radius: 9999px;
-  background: rgba(136, 179, 144, 0.28);
+  background: var(--theme-slider-track);
   outline: none;
 }
 
@@ -129,8 +274,8 @@
   width: 12px;
   height: 12px;
   border-radius: 9999px;
-  background: #F4EFE6;
-  border: 1.5px solid #88B390;
+  background: var(--theme-text-primary);
+  border: 1.5px solid var(--theme-slider-border);
   cursor: pointer;
   transition: transform 150ms var(--ease-botanical);
 }
@@ -143,17 +288,17 @@
   width: 12px;
   height: 12px;
   border-radius: 9999px;
-  background: #F4EFE6;
-  border: 1.5px solid #88B390;
+  background: var(--theme-text-primary);
+  border: 1.5px solid var(--theme-slider-border);
   cursor: pointer;
   transition: transform 150ms var(--ease-botanical);
 }
 
 .matte-opacity-slider:focus-visible {
-  box-shadow: 0 0 0 2px rgba(223, 188, 115, 0.85);
+  box-shadow: 0 0 0 2px var(--theme-border-stellar);
 }
 
-/* Micro-animations GPU du cadre botanique (transform & opacity uniquement) */
+/* Micro-animations GPU du cadre (transform & opacity uniquement) */
 @keyframes fantasy-leaf-sway {
   0% {
     transform: rotate(-1.6deg) translate3d(0, 0, 0);
@@ -188,6 +333,18 @@
   100% {
     opacity: 0;
     transform: translate3d(10px, 18px, 0) rotate(24deg);
+  }
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.62;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
   }
 }
 
@@ -228,15 +385,20 @@
   will-change: transform, opacity;
 }
 
+.halloween-star-twinkle {
+  animation: star-twinkle 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 .bookmark-dot-pulse {
   animation: bookmark-dot-pulse 2.4s ease-in-out infinite alternate;
   will-change: transform, opacity;
 }
 
-/* Scrollbar discrète style herbier */
+/* Scrollbar discrète adaptée au thème */
 .herbarium-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(123, 163, 130, 0.35) transparent;
+  scrollbar-color: var(--theme-scroll-thumb) transparent;
 }
 
 .herbarium-scroll::-webkit-scrollbar {
@@ -249,15 +411,15 @@
 }
 
 .herbarium-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(123, 163, 130, 0.32);
+  background-color: var(--theme-scroll-thumb);
   border-radius: 9999px;
 }
 
 .herbarium-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(123, 163, 130, 0.55);
+  background-color: var(--theme-scroll-thumb-hover);
 }
 
-/* Animations contextuelles du compendium (transform + opacity uniquement, zéro flicker) */
+/* Animations contextuelles du compendium (transform + opacity uniquement) */
 @keyframes compendium-fade-in {
   from {
     opacity: 0;
@@ -312,36 +474,49 @@
 }
 
 .compendium-fade-in {
-  animation: compendium-fade-in 220ms var(--ease-botanical) both;
+  animation: compendium-fade-in 260ms var(--ease-botanical) both;
 }
 
 .compendium-ripple {
-  animation: compendium-ripple 7s ease-in-out infinite alternate;
+  animation: compendium-ripple 5.2s ease-in-out infinite alternate;
   will-change: transform;
 }
 
 .compendium-sway {
-  transform-origin: bottom center;
-  animation: compendium-sway 6s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: compendium-sway 5.6s ease-in-out infinite alternate;
   will-change: transform;
 }
 
 .compendium-float-slow {
-  animation: compendium-float-slow 5.5s ease-in-out infinite alternate;
+  animation: compendium-float-slow 4.8s ease-in-out infinite alternate;
   will-change: transform;
 }
 
 .compendium-steam {
-  animation: compendium-steam 4.5s ease-in-out infinite;
+  animation: compendium-steam 4.2s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .fantasy-leaf-sway,
+  .fantasy-leaf-sway-right,
+  .fantasy-blossom-breathe,
+  .fantasy-petal-drift,
+  .halloween-star-twinkle,
+  .bookmark-dot-pulse,
+  .compendium-fade-in,
+  .compendium-ripple,
+  .compendium-sway,
+  .compendium-float-slow,
+  .compendium-steam {
+    animation: none;
+  }
+
+  .bookmark-ribbon,
+  .bookmark-ribbon-right,
+  .surface-matte {
+    transition: none;
   }
 }
