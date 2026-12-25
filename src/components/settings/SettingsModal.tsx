@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { relaunch } from "@tauri-apps/plugin-process";
@@ -229,9 +230,9 @@ export function SettingsModal({
     }
   };
 
-  return (
+  const modal = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
+      className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-modal-title"
@@ -239,7 +240,7 @@ export function SettingsModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[86vh] w-full max-w-[660px] flex-col overflow-hidden rounded-2xl border border-[var(--theme-popover-border)] bg-[var(--theme-popover-bg)] text-[var(--theme-text-primary)] shadow-[0_20px_60px_rgba(0,0,0,0.6)]">
+      <div className="flex max-h-full w-full max-w-[660px] flex-col overflow-hidden rounded-2xl border border-[var(--theme-popover-border)] bg-[var(--theme-popover-bg)] text-[var(--theme-text-primary)] shadow-[0_20px_60px_rgba(0,0,0,0.6)]">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
@@ -549,4 +550,11 @@ export function SettingsModal({
       </div>
     </div>
   );
+
+  const modalRoot =
+    typeof document !== "undefined"
+      ? document.getElementById("overlay-modal-root")
+      : null;
+
+  return modalRoot ? createPortal(modal, modalRoot) : modal;
 }

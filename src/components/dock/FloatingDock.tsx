@@ -163,7 +163,7 @@ export function FloatingDock({
     <header
       data-tauri-drag-region
       className={[
-        "relative z-30 flex h-[50px] shrink-0 items-center justify-between gap-3 px-4 transition-colors duration-200",
+        "relative z-30 flex h-[50px] min-w-0 shrink-0 items-center justify-between gap-3 px-4 transition-colors duration-200",
         mode === "expanded" ? "border-b border-[var(--theme-divider)]" : "",
       ].join(" ")}
     >

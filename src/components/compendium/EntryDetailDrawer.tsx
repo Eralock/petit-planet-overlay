@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   Check,
   Clock,
@@ -100,9 +101,9 @@ export function EntryDetailDrawer({
       String(value).trim() !== "",
   );
 
-  return (
+  const drawer = (
     <div
-      className="fixed inset-0 z-40 flex justify-end bg-ink-deep/65 backdrop-blur-[2px]"
+      className="pointer-events-auto absolute inset-0 z-10 flex justify-end bg-ink-deep/65 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <aside
@@ -318,6 +319,13 @@ export function EntryDetailDrawer({
       </aside>
     </div>
   );
+
+  const modalRoot =
+    typeof document !== "undefined"
+      ? document.getElementById("overlay-modal-root")
+      : null;
+
+  return modalRoot ? createPortal(drawer, modalRoot) : drawer;
 }
 
 function InfoTile({

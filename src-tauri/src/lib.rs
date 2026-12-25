@@ -6,18 +6,42 @@ mod sync;
 use std::sync::Mutex;
 use tauri::Manager;
 
+fn clamp_logical_size(
+    window: &tauri::WebviewWindow,
+    target_w: f64,
+    target_h: f64,
+) -> tauri::LogicalSize<f64> {
+    let monitor = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten());
+
+    if let Some(monitor) = monitor {
+        let scale = monitor.scale_factor().max(1.0);
+        let work_area = monitor.work_area();
+        let work_w = (work_area.size.width as f64) / scale;
+        let work_h = (work_area.size.height as f64) / scale;
+        let width = target_w.min((work_w - 16.0).max(320.0));
+        let height = target_h.min((work_h - 16.0).max(84.0));
+        return tauri::LogicalSize::new(width, height);
+    }
+
+    tauri::LogicalSize::new(target_w, target_h)
+}
+
 #[tauri::command]
 fn set_window_mode(window: tauri::WebviewWindow, mode: String) -> Result<String, String> {
     match mode.as_str() {
         "dock" => {
             window
-                .set_size(tauri::LogicalSize::new(820.0, 84.0))
+                .set_size(clamp_logical_size(&window, 820.0, 84.0))
                 .map_err(|e| e.to_string())?;
             Ok("dock".to_string())
         }
         "expanded" => {
             window
-                .set_size(tauri::LogicalSize::new(1080.0, 700.0))
+                .set_size(clamp_logical_size(&window, 1080.0, 700.0))
                 .map_err(|e| e.to_string())?;
             Ok("expanded".to_string())
         }
@@ -100,6 +124,7 @@ pub fn run() {
                 .get_webview_window("main")
                 .ok_or("main window not found")?;
             let _ = window.set_shadow(false);
+            let _ = window.set_size(clamp_logical_size(&window, 820.0, 84.0));
 
             #[cfg(target_os = "windows")]
             if let Ok(hwnd) = window.hwnd() {

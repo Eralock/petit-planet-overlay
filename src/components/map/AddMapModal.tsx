@@ -7,6 +7,7 @@ import {
   X,
 } from "lucide-react";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import type { MapCategory, MapRecord, UpsertMapInput } from "../../db/types";
 import { CachedImage } from "../common/CachedImage";
 
@@ -222,12 +223,12 @@ export function AddMapModal({
     }
   };
 
-  return (
+  const modal = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={isEditing ? "Configurer la carte" : "Ajouter une carte"}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-deep/75 p-4 backdrop-blur-xs"
+      className="pointer-events-auto absolute inset-0 z-20 flex items-center justify-center bg-ink-deep/75 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <form
@@ -430,4 +431,11 @@ export function AddMapModal({
       </form>
     </div>
   );
+
+  const modalRoot =
+    typeof document !== "undefined"
+      ? document.getElementById("overlay-modal-root")
+      : null;
+
+  return modalRoot ? createPortal(modal, modalRoot) : modal;
 }

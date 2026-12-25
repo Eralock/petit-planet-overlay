@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { dbClient } from "../../db/client";
 import type { Entry, MapPin, UpsertMapPinInput } from "../../db/types";
 import {
@@ -183,12 +184,12 @@ export function MapPinModal({
     }
   };
 
-  return (
+  const modal = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={isEditing ? "Modifier le repère" : "Nouveau repère"}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-deep/75 p-4 backdrop-blur-xs"
+      className="pointer-events-auto absolute inset-0 z-20 flex items-center justify-center bg-ink-deep/75 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <form
@@ -425,4 +426,11 @@ export function MapPinModal({
       </form>
     </div>
   );
+
+  const modalRoot =
+    typeof document !== "undefined"
+      ? document.getElementById("overlay-modal-root")
+      : null;
+
+  return modalRoot ? createPortal(modal, modalRoot) : modal;
 }
