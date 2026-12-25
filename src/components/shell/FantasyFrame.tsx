@@ -1,8 +1,10 @@
-import type { WindowMode } from "../../theme/navigation";
+import type { WindowMode, WindowPhase } from "../../theme/navigation";
 import type { UiThemeId } from "../../theme/themes";
 
 interface FantasyFrameProps {
   mode: WindowMode;
+  windowPhase: WindowPhase;
+  expandOpen: boolean;
   theme: UiThemeId;
   oracleMode?: boolean;
 }
@@ -36,15 +38,20 @@ function FrameSparkle({
 
 export function FantasyFrame({
   mode,
+  windowPhase,
+  expandOpen,
   theme,
   oracleMode = false,
 }: FantasyFrameProps) {
+  const isExpandedVisible =
+    windowPhase === "expanded" || (windowPhase === "expanding" && expandOpen);
+
   if (theme === "halloween") {
     if (mode === "dock") {
       return (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-30 overflow-visible select-none"
+          className="overlay-frame-dock pointer-events-none absolute inset-0 z-30 overflow-visible select-none"
         >
           {/* Lanterne fixée à l'EXTÉRIEUR droit du dock (0 recouvrement sur ×) */}
           <img
@@ -70,7 +77,8 @@ export function FantasyFrame({
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-30 overflow-visible select-none"
+        data-ornaments-visible={isExpandedVisible ? "true" : "false"}
+        className="overlay-frame-ornaments pointer-events-none absolute inset-0 z-30 overflow-visible select-none"
       >
         {oracleMode && (
           <div className="absolute inset-0 rounded-[16px] ring-1 ring-[#F0C258]/50" />
@@ -132,7 +140,7 @@ export function FantasyFrame({
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-30 overflow-visible select-none"
+        className="overlay-frame-dock pointer-events-none absolute inset-0 z-30 overflow-visible select-none"
       >
         <img
           src="/theme/sakura/sakura-top-right.png"
@@ -153,7 +161,8 @@ export function FantasyFrame({
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-30 overflow-visible select-none"
+      data-ornaments-visible={isExpandedVisible ? "true" : "false"}
+      className="overlay-frame-ornaments pointer-events-none absolute inset-0 z-30 overflow-visible select-none"
     >
       {oracleMode && (
         <div className="absolute inset-0 rounded-[16px] ring-1 ring-[#E8C057]/45" />

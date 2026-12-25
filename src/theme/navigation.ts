@@ -1,5 +1,7 @@
 export type WindowMode = "dock" | "expanded";
 
+export type WindowPhase = "dock" | "expanding" | "expanded" | "collapsing";
+
 export type TabId = "compendium" | "neighbors" | "map" | "notes" | "ai";
 
 export type CompendiumCategory =

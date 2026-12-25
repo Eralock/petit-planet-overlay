@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import type { TabId, WindowMode } from "../../theme/navigation";
+import type { TabId, WindowMode, WindowPhase } from "../../theme/navigation";
 import type { UiThemeId } from "../../theme/themes";
 import { BookmarkTabs } from "../bookmarks/BookmarkTabs";
 import { FloatingDock } from "../dock/FloatingDock";
@@ -8,6 +8,8 @@ import { FantasyFrame } from "./FantasyFrame";
 
 interface OverlayShellProps {
   mode: WindowMode;
+  windowPhase: WindowPhase;
+  expandOpen: boolean;
   theme: UiThemeId;
   activeTab: TabId;
   searchQuery: string;
@@ -32,7 +34,8 @@ interface OverlayShellProps {
 }
 
 export function OverlayShell({
-  mode,
+  windowPhase,
+  expandOpen,
   theme,
   activeTab,
   searchQuery,
@@ -59,35 +62,55 @@ export function OverlayShell({
     "--matte-opacity": matteOpacity.toFixed(2),
   } as CSSProperties;
 
+  const isExpandedCanvas = windowPhase !== "dock";
+  const isVisuallyOpen =
+    windowPhase === "expanded" || (windowPhase === "expanding" && expandOpen);
+  const dockLayoutMode: WindowMode = isExpandedCanvas ? "expanded" : "dock";
+
   return (
     <div
       data-theme={theme}
+      data-window-phase={windowPhase}
+      data-shell-open={isVisuallyOpen ? "true" : "false"}
       style={shellStyle}
       className={[
-        "box-border h-full w-full bg-transparent text-[var(--theme-text-primary)] select-none",
-        mode === "expanded"
+        "overlay-shell-root box-border h-full w-full bg-transparent text-[var(--theme-text-primary)] select-none",
+        isExpandedCanvas
           ? "pt-7 pr-[124px] pb-7 pl-10"
           : "pt-3.5 pr-[56px] pb-3.5 pl-10",
       ].join(" ")}
     >
-      {/* Panneau verre mat avec overflow-visible pour débordement des ornements & rubans */}
-      <div className="surface-matte relative flex h-full w-full min-w-0 flex-col overflow-visible">
+      {/* Enveloppe overflow-visible pour débordement des ornements & rubans */}
+      <div className="relative flex h-full w-full min-w-0 flex-col overflow-visible">
+        {/* Chrome verre mat séparé pour transition GPU clip-path sans couper les ornements */}
+        <div
+          aria-hidden="true"
+          className="surface-matte overlay-shell-chrome pointer-events-none absolute inset-0"
+        />
+
         {/* Ornements aquarelle dynamiques selon le thème */}
-        <FantasyFrame mode={mode} theme={theme} oracleMode={oracleMode} />
+        <FantasyFrame
+          mode={dockLayoutMode}
+          windowPhase={windowPhase}
+          expandOpen={expandOpen}
+          theme={theme}
+          oracleMode={oracleMode}
+        />
 
         {/* 5 rubans marque-pages débordant physiquement à droite */}
-        {mode === "expanded" && (
+        {isExpandedCanvas && (
           <BookmarkTabs
             theme={theme}
             activeTab={activeTab}
+            visible={isVisuallyOpen}
             onSelectTab={onSelectTab}
           />
         )}
 
         {/* Conteneur interne clippé au bord du panneau */}
-        <div className="relative z-10 flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[15px]">
+        <div className="overlay-shell-content relative z-10 flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[15px]">
           <FloatingDock
-            mode={mode}
+            mode={dockLayoutMode}
             theme={theme}
             activeTab={activeTab}
             searchQuery={searchQuery}
@@ -108,12 +131,12 @@ export function OverlayShell({
             onAskOracleFromSearch={onAskOracleFromSearch}
           />
 
-          {mode === "expanded" && (
+          {isExpandedCanvas && (
             <section
               id={`panel-${activeTab}`}
               role="tabpanel"
               aria-labelledby={`bookmark-tab-${activeTab}`}
-              className="herbarium-scroll flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-5 pt-3.5 pb-4"
+              className="overlay-tabpanel herbarium-scroll flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-5 pt-3.5 pb-4"
             >
               {windowError && (
                 <div className="mb-3 rounded-lg border border-plum/50 bg-plum/12 px-3 py-2 text-xs text-parchment">

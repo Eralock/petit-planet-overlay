@@ -29,7 +29,7 @@ export function NotesView({
         )}
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-2 gap-3">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-3">
         <NotesColumn
           searchQuery={searchQuery}
           focusedNoteId={focusedNoteId}

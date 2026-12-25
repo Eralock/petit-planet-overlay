@@ -6,12 +6,14 @@ import { StellarStarIcon } from "./BookmarkIcons";
 interface BookmarkTabsProps {
   theme: UiThemeId;
   activeTab: TabId;
+  visible?: boolean;
   onSelectTab: (tab: TabId) => void;
 }
 
 export function BookmarkTabs({
   theme,
   activeTab,
+  visible = true,
   onSelectTab,
 }: BookmarkTabsProps) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -47,8 +49,9 @@ export function BookmarkTabs({
       aria-label="Navigation par marque-pages"
       role="tablist"
       aria-orientation="vertical"
+      data-visible={visible ? "true" : "false"}
       className={[
-        "absolute left-[calc(100%-2px)] z-20 flex flex-col gap-2 drop-shadow-[0_4px_10px_rgba(10,8,18,0.52)] transition-[top] duration-200",
+        "overlay-bookmark-tabs absolute left-[calc(100%-2px)] z-20 flex flex-col gap-2 drop-shadow-[0_4px_10px_rgba(10,8,18,0.52)]",
         themeDef.bookmarkTopClass,
       ].join(" ")}
     >

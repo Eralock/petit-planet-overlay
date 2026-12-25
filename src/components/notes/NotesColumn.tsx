@@ -223,7 +223,7 @@ export function NotesColumn({
   };
 
   return (
-    <section className="flex min-h-0 flex-col rounded-[var(--radius-card)] border border-border-subtle bg-surface-card p-3">
+    <section className="flex min-h-0 min-w-0 flex-col rounded-[var(--radius-card)] border border-border-subtle bg-surface-card p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-parchment-soft">
           Notes ({filteredNotes.length})

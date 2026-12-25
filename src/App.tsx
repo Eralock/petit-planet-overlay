@@ -7,6 +7,7 @@ import {
   type CompendiumCategory,
   type TabId,
   type WindowMode,
+  type WindowPhase,
 } from "./theme/navigation";
 import {
   loadSavedUiTheme,
@@ -33,9 +34,19 @@ const COMPENDIUM_CATEGORY_SET = new Set<string>(
 const MATTE_OPACITY_SETTING_KEY = "ui.matte_opacity";
 const MATTE_OPACITY_LOCAL_KEY = "pp.ui.matte_opacity";
 const DEFAULT_MATTE_OPACITY = 0.88;
+const EXPAND_DURATION_MS = 260;
+const COLLAPSE_DURATION_MS = 200;
 
 function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }
 
 function clampMatteOpacity(value: number): number {
@@ -44,9 +55,21 @@ function clampMatteOpacity(value: number): number {
 }
 
 export default function App() {
-  const [mode, setMode] = useState<WindowMode>(() =>
-    isTauriRuntime() ? "dock" : "expanded",
+  const initialPhase: WindowPhase = isTauriRuntime() ? "dock" : "expanded";
+  const [windowPhase, setWindowPhase] = useState<WindowPhase>(initialPhase);
+  const [expandOpen, setExpandOpen] = useState<boolean>(
+    initialPhase === "expanded",
   );
+  const windowPhaseRef = useRef<WindowPhase>(initialPhase);
+  const transitionTokenRef = useRef(0);
+  const transitionTimerRef = useRef<number | null>(null);
+  const raf1Ref = useRef<number | null>(null);
+  const raf2Ref = useRef<number | null>(null);
+
+  const mode: WindowMode =
+    windowPhase === "dock" || windowPhase === "collapsing"
+      ? "dock"
+      : "expanded";
   const [activeTab, setActiveTab] = useState<TabId>("compendium");
   const [compendiumCategory, setCompendiumCategory] =
     useState<CompendiumCategory>("fish");
@@ -151,26 +174,151 @@ export default function App() {
     }, 150);
   }, []);
 
+  const cancelWindowTransition = useCallback(() => {
+    transitionTokenRef.current += 1;
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+      transitionTimerRef.current = null;
+    }
+    if (raf1Ref.current !== null) {
+      window.cancelAnimationFrame(raf1Ref.current);
+      raf1Ref.current = null;
+    }
+    if (raf2Ref.current !== null) {
+      window.cancelAnimationFrame(raf2Ref.current);
+      raf2Ref.current = null;
+    }
+    return transitionTokenRef.current;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      cancelWindowTransition();
+    };
+  }, [cancelWindowTransition]);
+
   const applyWindowMode = useCallback(
     async (next: WindowMode) => {
-      if (next === mode) return;
-      try {
-        await invoke<string>("set_window_mode", { mode: next });
-        setMode(next);
-        setWindowError(null);
-      } catch (err) {
-        // Permet de tester le shell dans un navigateur standard hors runtime Tauri
-        const isBrowserPreview =
-          typeof window !== "undefined" && !("__TAURI_INTERNALS__" in window);
-        if (isBrowserPreview) {
-          setMode(next);
+      const current = windowPhaseRef.current;
+
+      if (next === "expanded") {
+        if (current === "expanded" || current === "expanding") return;
+        const token = cancelWindowTransition();
+        const reduced = prefersReducedMotion();
+        const wasCollapsing = current === "collapsing";
+
+        if (reduced) {
+          if (isTauriRuntime() && !wasCollapsing) {
+            try {
+              await invoke<string>("set_window_mode", { mode: "expanded" });
+              setWindowError(null);
+            } catch (err) {
+              setWindowError(err instanceof Error ? err.message : String(err));
+              return;
+            }
+          }
+          if (transitionTokenRef.current !== token) return;
+          windowPhaseRef.current = "expanded";
+          setWindowPhase("expanded");
+          setExpandOpen(true);
           setWindowError(null);
-        } else {
-          setWindowError(err instanceof Error ? err.message : String(err));
+          return;
         }
+
+        // a) Phase expanding : la coque reste aux dimensions dock pendant le resize OS
+        setExpandOpen(false);
+        windowPhaseRef.current = "expanding";
+        setWindowPhase("expanding");
+
+        if (isTauriRuntime() && !wasCollapsing) {
+          try {
+            await invoke<string>("set_window_mode", { mode: "expanded" });
+            setWindowError(null);
+          } catch (err) {
+            if (transitionTokenRef.current === token) {
+              windowPhaseRef.current = "dock";
+              setWindowPhase("dock");
+              setExpandOpen(false);
+              setWindowError(err instanceof Error ? err.message : String(err));
+            }
+            return;
+          }
+        }
+
+        if (transitionTokenRef.current !== token) return;
+
+        // b) Double rAF pour déclencher l'animation GPU une fois le viewport redimensionné
+        raf1Ref.current = window.requestAnimationFrame(() => {
+          raf1Ref.current = null;
+          if (transitionTokenRef.current !== token) return;
+          raf2Ref.current = window.requestAnimationFrame(() => {
+            raf2Ref.current = null;
+            if (transitionTokenRef.current !== token) return;
+            setExpandOpen(true);
+
+            // c) Passe en expanded à la fin de l'animation
+            transitionTimerRef.current = window.setTimeout(() => {
+              transitionTimerRef.current = null;
+              if (transitionTokenRef.current !== token) return;
+              windowPhaseRef.current = "expanded";
+              setWindowPhase("expanded");
+            }, EXPAND_DURATION_MS + 16);
+          });
+        });
+        return;
       }
+
+      // Fermeture : expanded / expanding → dock
+      if (current === "dock" || current === "collapsing") return;
+      const token = cancelWindowTransition();
+      const reduced = prefersReducedMotion();
+
+      if (reduced) {
+        if (isTauriRuntime()) {
+          try {
+            await invoke<string>("set_window_mode", { mode: "dock" });
+            setWindowError(null);
+          } catch (err) {
+            setWindowError(err instanceof Error ? err.message : String(err));
+            return;
+          }
+        }
+        if (transitionTokenRef.current !== token) return;
+        windowPhaseRef.current = "dock";
+        setWindowPhase("dock");
+        setExpandOpen(false);
+        setWindowError(null);
+        return;
+      }
+
+      // a) & b) Phase collapsing : la fenêtre OS reste à 1080×700 pendant la fermeture CSS GPU
+      setExpandOpen(false);
+      windowPhaseRef.current = "collapsing";
+      setWindowPhase("collapsing");
+
+      // c) Resize OS seulement à la fin de l'animation
+      transitionTimerRef.current = window.setTimeout(() => {
+        transitionTimerRef.current = null;
+        if (transitionTokenRef.current !== token) return;
+
+        const finishCollapse = async () => {
+          if (isTauriRuntime()) {
+            try {
+              await invoke<string>("set_window_mode", { mode: "dock" });
+              setWindowError(null);
+            } catch (err) {
+              setWindowError(err instanceof Error ? err.message : String(err));
+            }
+          }
+          if (transitionTokenRef.current !== token) return;
+          windowPhaseRef.current = "dock";
+          setWindowPhase("dock");
+        };
+
+        void finishCollapse();
+      }, COLLAPSE_DURATION_MS);
     },
-    [mode],
+    [cancelWindowTransition],
   );
 
   const handleToggleWindowMode = () => {
@@ -389,6 +537,8 @@ export default function App() {
   const shellNode = (
     <OverlayShell
       mode={mode}
+      windowPhase={windowPhase}
+      expandOpen={expandOpen}
       theme={uiTheme}
       activeTab={activeTab}
       searchQuery={searchQuery}
@@ -480,10 +630,9 @@ export default function App() {
         }}
       >
         <div
-          className="transition-all duration-300"
           style={{
-            width: mode === "expanded" ? "1080px" : "820px",
-            height: mode === "expanded" ? "700px" : "84px",
+            width: windowPhase === "dock" ? "820px" : "1080px",
+            height: windowPhase === "dock" ? "84px" : "700px",
           }}
         >
           {shellNode}

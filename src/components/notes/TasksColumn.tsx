@@ -5,6 +5,7 @@ import {
   CalendarSync,
   Check,
   GripVertical,
+  Pencil,
   Plus,
   Trash2,
 } from "lucide-react";
@@ -14,7 +15,6 @@ import type { Task } from "../../db/types";
 const CATEGORIES = [
   "Quotidien",
   "Ferme",
-  "Pêche",
   "Voisins",
   "Général",
 ] as const;
@@ -43,6 +43,8 @@ export function TasksColumn() {
   const [newIsDaily, setNewIsDaily] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [dragBox, setDragBox] = useState<{
@@ -305,6 +307,38 @@ export function TasksColumn() {
     }
   };
 
+  const startEditing = (task: Task) => {
+    setEditingId(task.id);
+    setEditingTitle(task.title);
+  };
+
+  const cancelEditing = () => {
+    setEditingId(null);
+    setEditingTitle("");
+  };
+
+  const handleSaveEdit = async (task: Task) => {
+    const trimmed = editingTitle.trim();
+    setEditingId(null);
+    setEditingTitle("");
+    if (!trimmed || trimmed === task.title) return;
+
+    const prevTasks = tasks;
+    const optimistic: Task = { ...task, title: trimmed };
+    setTasks((curr) =>
+      curr.map((t) => (t.id === task.id ? optimistic : t)),
+    );
+    setError(null);
+
+    try {
+      const saved = await dbClient.upsertTask(optimistic);
+      setTasks((curr) => curr.map((t) => (t.id === task.id ? saved : t)));
+    } catch (err) {
+      setTasks(prevTasks);
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const doneCount = doneTasks.length;
   const draggedTask = useMemo(
     () => (draggedId ? activeTasks.find((t) => t.id === draggedId) ?? null : null),
@@ -312,7 +346,7 @@ export function TasksColumn() {
   );
 
   return (
-    <section className="flex min-h-0 flex-col rounded-[var(--radius-card)] border border-border-subtle bg-surface-card p-3">
+    <section className="flex min-h-0 min-w-0 flex-col rounded-[var(--radius-card)] border border-border-subtle bg-surface-card p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-parchment-soft">
           Tâches ({doneCount}/{filteredTasks.length})
@@ -409,7 +443,7 @@ export function TasksColumn() {
                 <div
                   key={task.id}
                   data-active-task-id={task.id}
-                  className={`group flex items-center justify-between gap-1.5 rounded-md border px-2 py-1.5 text-xs transition-all duration-150 ${
+                  className={`group flex items-start justify-between gap-1.5 rounded-md border px-2 py-1.5 text-xs transition-all duration-150 ${
                     isDragging
                       ? "border-dashed border-bamboo/45 bg-bamboo/5 opacity-30"
                       : isDropTarget
@@ -452,26 +486,72 @@ export function TasksColumn() {
                         handleMoveStep(task.id, 1);
                       }
                     }}
-                    className="shrink-0 touch-none cursor-grab rounded p-0.5 text-parchment-soft/45 transition hover:text-parchment focus:text-bamboo focus:outline-none active:cursor-grabbing"
+                    className="mt-0.5 shrink-0 touch-none cursor-grab rounded p-0.5 text-parchment-soft/45 transition hover:text-parchment focus:text-bamboo focus:outline-none active:cursor-grabbing"
                   >
                     <GripVertical className="h-3.5 w-3.5" />
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => void handleToggleDone(task)}
-                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                  >
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-border-subtle bg-surface-card transition">
-                      {task.isDone && (
-                        <Check className="h-3 w-3 stroke-[2.5]" />
-                      )}
-                    </span>
-                    <span className="truncate text-parchment">{task.title}</span>
-                  </button>
+                  {editingId === task.id ? (
+                    <div className="flex min-w-0 flex-1 items-start gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleDone(task)}
+                        className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-border-subtle bg-surface-card transition"
+                      >
+                        {task.isDone && (
+                          <Check className="h-3 w-3 stroke-[2.5]" />
+                        )}
+                      </button>
+                      <input
+                        type="text"
+                        autoFocus
+                        value={editingTitle}
+                        onChange={(e) => setEditingTitle(e.target.value)}
+                        onBlur={() => void handleSaveEdit(task)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void handleSaveEdit(task);
+                          } else if (e.key === "Escape") {
+                            e.preventDefault();
+                            cancelEditing();
+                          }
+                        }}
+                        className="min-w-0 flex-1 rounded border border-bamboo/60 bg-surface-card px-1.5 py-0.5 text-xs text-parchment focus:outline-none"
+                      />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleDone(task)}
+                      onDoubleClick={(e) => {
+                        e.stopPropagation();
+                        startEditing(task);
+                      }}
+                      className="flex min-w-0 flex-1 items-start gap-2 text-left"
+                    >
+                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-border-subtle bg-surface-card transition">
+                        {task.isDone && (
+                          <Check className="h-3 w-3 stroke-[2.5]" />
+                        )}
+                      </span>
+                      <span className="min-w-0 whitespace-normal break-words leading-snug text-parchment">
+                        {task.title}
+                      </span>
+                    </button>
+                  )}
 
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="mt-0.5 flex shrink-0 items-center gap-1">
                     <div className="flex items-center opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100">
+                      <button
+                        type="button"
+                        title="Modifier"
+                        aria-label={`Modifier ${task.title}`}
+                        onClick={() => startEditing(task)}
+                        className="rounded p-0.5 text-parchment-soft/50 transition hover:text-bamboo"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
                       <button
                         type="button"
                         title="Monter"
@@ -536,22 +616,64 @@ export function TasksColumn() {
                 {doneTasks.map((task) => (
                   <div
                     key={task.id}
-                    className="group flex items-center justify-between gap-2 rounded-md border border-border-subtle/40 bg-surface-elevated/30 px-2 py-1.5 text-xs opacity-60 transition-all duration-200"
+                    className="group flex items-start justify-between gap-2 rounded-md border border-border-subtle/40 bg-surface-elevated/30 px-2 py-1.5 text-xs opacity-60 transition-all duration-200"
                   >
-                    <button
-                      type="button"
-                      onClick={() => void handleToggleDone(task)}
-                      className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                    >
-                      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-bamboo bg-bamboo text-surface-base transition">
-                        <Check className="h-3 w-3 stroke-[2.5]" />
-                      </span>
-                      <span className="truncate text-parchment-soft line-through">
-                        {task.title}
-                      </span>
-                    </button>
+                    {editingId === task.id ? (
+                      <div className="flex min-w-0 flex-1 items-start gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleDone(task)}
+                          className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-bamboo bg-bamboo text-surface-base transition"
+                        >
+                          <Check className="h-3 w-3 stroke-[2.5]" />
+                        </button>
+                        <input
+                          type="text"
+                          autoFocus
+                          value={editingTitle}
+                          onChange={(e) => setEditingTitle(e.target.value)}
+                          onBlur={() => void handleSaveEdit(task)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              void handleSaveEdit(task);
+                            } else if (e.key === "Escape") {
+                              e.preventDefault();
+                              cancelEditing();
+                            }
+                          }}
+                          className="min-w-0 flex-1 rounded border border-bamboo/60 bg-surface-card px-1.5 py-0.5 text-xs text-parchment focus:outline-none"
+                        />
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleDone(task)}
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          startEditing(task);
+                        }}
+                        className="flex min-w-0 flex-1 items-start gap-2 text-left"
+                      >
+                        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-bamboo bg-bamboo text-surface-base transition">
+                          <Check className="h-3 w-3 stroke-[2.5]" />
+                        </span>
+                        <span className="min-w-0 whitespace-normal break-words leading-snug text-parchment-soft line-through">
+                          {task.title}
+                        </span>
+                      </button>
+                    )}
 
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="mt-0.5 flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        title="Modifier"
+                        aria-label={`Modifier ${task.title}`}
+                        onClick={() => startEditing(task)}
+                        className="rounded p-0.5 text-parchment-soft/40 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100 hover:text-bamboo"
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </button>
                       <span className="rounded bg-surface-card px-1.5 py-0.5 text-[10px] text-parchment-soft">
                         {task.category}
                       </span>
@@ -595,18 +717,18 @@ export function TasksColumn() {
             width: dragBox.width,
             transform: `translate3d(${dragBox.left}px, ${dragBox.top}px, 0) scale(1.02)`,
           }}
-          className="pointer-events-none fixed left-0 top-0 z-50 flex items-center justify-between gap-1.5 rounded-md border border-bamboo/70 bg-surface-card/95 px-2 py-1.5 text-xs shadow-xl shadow-black/40 ring-1 ring-bamboo/30 backdrop-blur-sm"
+          className="pointer-events-none fixed left-0 top-0 z-50 flex items-start justify-between gap-1.5 rounded-md border border-bamboo/70 bg-surface-card/95 px-2 py-1.5 text-xs shadow-xl shadow-black/40 ring-1 ring-bamboo/30 backdrop-blur-sm"
         >
-          <div className="flex min-w-0 flex-1 items-center gap-1.5">
-            <span className="shrink-0 p-0.5 text-bamboo">
+          <div className="flex min-w-0 flex-1 items-start gap-1.5">
+            <span className="mt-0.5 shrink-0 p-0.5 text-bamboo">
               <GripVertical className="h-3.5 w-3.5" />
             </span>
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded border border-border-subtle bg-surface-elevated" />
-            <span className="truncate font-medium text-parchment">
+            <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-border-subtle bg-surface-elevated" />
+            <span className="min-w-0 whitespace-normal break-words font-medium leading-snug text-parchment">
               {draggedTask.title}
             </span>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="mt-0.5 flex shrink-0 items-center gap-1">
             <span className="rounded bg-surface-elevated px-1.5 py-0.5 text-[10px] text-parchment-soft">
               {draggedTask.category}
             </span>

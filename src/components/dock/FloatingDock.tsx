@@ -8,12 +8,12 @@ import {
 import {
   Check,
   GripVertical,
-  Minus,
+  PanelTopClose,
+  PanelTopOpen,
   Search,
   Settings,
   SlidersHorizontal,
   Sprout,
-  Square,
   X,
 } from "lucide-react";
 import {
@@ -110,7 +110,6 @@ export function FloatingDock({
   onMatteOpacityChange,
   onQuickTabSelect,
   onToggleWindowMode,
-  onMinimizeToDock,
   onHideWindow,
   onOpenSettings,
   onQuickSearchSelect,
@@ -450,32 +449,28 @@ export function FloatingDock({
           )}
         </div>
 
-        {/* Contrôles fenêtre minimalistes : — ▢ × */}
+        {/* Contrôles fenêtre : bascule barre ↔ fenêtre + fermer */}
         <div className="flex items-center gap-0.5 pl-0.5 text-[var(--theme-text-secondary)]">
-          <button
-            type="button"
-            onClick={onMinimizeToDock}
-            title="Réduire en dock (Esc)"
-            aria-label="Réduire en dock"
-            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded transition-colors hover:bg-white/10 hover:text-[var(--theme-text-primary)]"
-          >
-            <Minus className="h-3.5 w-3.5" />
-          </button>
-
           <button
             type="button"
             onClick={onToggleWindowMode}
             title={
               mode === "dock"
-                ? "Déplier l'overlay (1080×700)"
-                : "Réduire en dock (820×84)"
+                ? "Passer en mode fenêtre (1080×700)"
+                : "Passer en mode barre (820×84)"
             }
             aria-label={
-              mode === "dock" ? "Déplier l'overlay" : "Restaurer en dock"
+              mode === "dock"
+                ? "Passer en mode fenêtre"
+                : "Passer en mode barre"
             }
-            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded transition-colors hover:bg-white/10 hover:text-[var(--theme-text-primary)]"
+            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded transition-colors hover:bg-white/10 hover:text-[var(--theme-text-primary)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--theme-border-strong)]"
           >
-            <Square className="h-3 w-3" />
+            {mode === "dock" ? (
+              <PanelTopOpen className="h-3.5 w-3.5" />
+            ) : (
+              <PanelTopClose className="h-3.5 w-3.5" />
+            )}
           </button>
 
           <button
@@ -483,7 +478,7 @@ export function FloatingDock({
             onClick={onHideWindow}
             title="Masquer l'overlay (Alt+P)"
             aria-label="Masquer l'overlay"
-            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded transition-colors hover:bg-white/10 hover:text-[var(--theme-text-primary)]"
+            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded transition-colors hover:bg-white/10 hover:text-[var(--theme-text-primary)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--theme-border-strong)]"
           >
             <X className="h-3.5 w-3.5" />
           </button>

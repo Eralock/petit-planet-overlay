@@ -495,6 +495,161 @@
   will-change: transform, opacity;
 }
 
+/* ==========================================================================
+   Chorégraphie GPU dock (820×84) ↔ fenêtre (1080×700) — WebView2 60fps
+   Uniquement clip-path, transform & opacity (zéro reflow texte)
+   ========================================================================== */
+.overlay-shell-chrome {
+  position: absolute;
+  inset: 0;
+}
+
+.overlay-shell-chrome,
+.overlay-shell-content {
+  clip-path: inset(0px 0px 0px 0px round 16px);
+}
+
+.overlay-shell-root[data-window-phase="expanding"][data-shell-open="false"]
+  .overlay-shell-chrome,
+.overlay-shell-root[data-window-phase="expanding"][data-shell-open="false"]
+  .overlay-shell-content {
+  clip-path: inset(0px 192px calc(100% - 56px) 0px round 16px);
+  transition: none;
+}
+
+.overlay-shell-root[data-window-phase="expanding"][data-shell-open="true"]
+  .overlay-shell-chrome,
+.overlay-shell-root[data-window-phase="expanding"][data-shell-open="true"]
+  .overlay-shell-content {
+  clip-path: inset(0px 0px 0px 0px round 16px);
+  transition: clip-path 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: clip-path;
+}
+
+.overlay-shell-root[data-window-phase="collapsing"] .overlay-shell-chrome,
+.overlay-shell-root[data-window-phase="collapsing"] .overlay-shell-content {
+  clip-path: inset(0px 192px calc(100% - 56px) 0px round 16px);
+  transition: clip-path 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: clip-path;
+}
+
+/* Contenu [role="tabpanel"] : apparition échelonnée légère */
+.overlay-tabpanel {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.overlay-shell-root[data-window-phase="expanding"][data-shell-open="false"]
+  .overlay-tabpanel {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition: none;
+}
+
+.overlay-shell-root[data-window-phase="expanding"][data-shell-open="true"]
+  .overlay-tabpanel {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1) 70ms,
+    transform 230ms cubic-bezier(0.22, 1, 0.36, 1) 70ms;
+  will-change: transform, opacity;
+}
+
+.overlay-shell-root[data-window-phase="collapsing"] .overlay-tabpanel {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  pointer-events: none;
+  transition:
+    opacity 140ms cubic-bezier(0.4, 0, 1, 1),
+    transform 150ms cubic-bezier(0.4, 0, 1, 1);
+  will-change: transform, opacity;
+}
+
+/* Rubans BookmarkTabs : slide-out à l'ouverture, rétraction vers la gauche à la fermeture */
+.overlay-bookmark-tabs {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: top 200ms var(--ease-botanical);
+}
+
+.overlay-shell-root[data-window-phase="expanding"][data-shell-open="false"]
+  .overlay-bookmark-tabs {
+  opacity: 0;
+  transform: translate3d(-18px, 0, 0);
+  pointer-events: none;
+  transition: none;
+}
+
+.overlay-shell-root[data-window-phase="expanding"][data-shell-open="true"]
+  .overlay-bookmark-tabs {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1) 50ms,
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1) 50ms,
+    top 200ms var(--ease-botanical);
+  will-change: transform, opacity;
+}
+
+.overlay-shell-root[data-window-phase="collapsing"] .overlay-bookmark-tabs {
+  opacity: 0;
+  transform: translate3d(-18px, 0, 0);
+  pointer-events: none;
+  transition:
+    transform 160ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 140ms ease;
+  will-change: transform, opacity;
+}
+
+/* Ornements FantasyFrame : fondu + scale subtil sans pop brutal */
+.overlay-frame-ornaments {
+  opacity: 1;
+  transform: scale3d(1, 1, 1);
+  transform-origin: center center;
+}
+
+.overlay-shell-root[data-window-phase="expanding"][data-shell-open="false"]
+  .overlay-frame-ornaments {
+  opacity: 0;
+  transform: scale3d(0.965, 0.965, 1);
+  transition: none;
+}
+
+.overlay-shell-root[data-window-phase="expanding"][data-shell-open="true"]
+  .overlay-frame-ornaments {
+  opacity: 1;
+  transform: scale3d(1, 1, 1);
+  transition:
+    opacity 230ms cubic-bezier(0.22, 1, 0.36, 1) 55ms,
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1) 55ms;
+  will-change: transform, opacity;
+}
+
+.overlay-shell-root[data-window-phase="collapsing"] .overlay-frame-ornaments {
+  opacity: 0;
+  transform: scale3d(0.965, 0.965, 1);
+  transition:
+    opacity 150ms ease,
+    transform 160ms cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform, opacity;
+}
+
+@keyframes overlay-dock-ornament-in {
+  from {
+    opacity: 0;
+    transform: scale3d(0.94, 0.94, 1);
+  }
+  to {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+.overlay-frame-dock {
+  animation: overlay-dock-ornament-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fantasy-leaf-sway,
   .fantasy-leaf-sway-right,
@@ -506,13 +661,20 @@
   .compendium-ripple,
   .compendium-sway,
   .compendium-float-slow,
-  .compendium-steam {
+  .compendium-steam,
+  .overlay-frame-dock {
     animation: none;
   }
 
   .bookmark-ribbon,
   .bookmark-ribbon-right,
-  .surface-matte {
-    transition: none;
+  .surface-matte,
+  .overlay-shell-chrome,
+  .overlay-shell-content,
+  .overlay-tabpanel,
+  .overlay-bookmark-tabs,
+  .overlay-frame-ornaments {
+    transition: none !important;
+    will-change: auto;
   }
 }

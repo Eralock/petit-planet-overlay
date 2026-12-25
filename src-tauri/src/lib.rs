@@ -30,19 +30,87 @@ fn clamp_logical_size(
     tauri::LogicalSize::new(target_w, target_h)
 }
 
+const DOCK_LOGICAL_W: f64 = 820.0;
+const DOCK_LOGICAL_H: f64 = 84.0;
+const EXPANDED_LOGICAL_W: f64 = 1080.0;
+const EXPANDED_LOGICAL_H: f64 = 700.0;
+// Différence de padding-top dans OverlayShell : pt-7 (28px) - pt-3.5 (14px) = 14px
+const TOP_PADDING_DELTA_LOGICAL: f64 = 14.0;
+
+fn apply_anchored_window_size(
+    window: &tauri::WebviewWindow,
+    target_w: f64,
+    target_h: f64,
+    expanding: bool,
+) -> Result<(), String> {
+    let target_size = clamp_logical_size(window, target_w, target_h);
+
+    let monitor = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten());
+
+    let next_pos = if let (Some(monitor), Ok(pos), Ok(cur_size)) = (
+        monitor,
+        window.outer_position(),
+        window.outer_size(),
+    ) {
+        let scale = monitor.scale_factor().max(1.0);
+        let cur_logical_h = (cur_size.height as f64) / scale;
+        let pad_delta_px = (TOP_PADDING_DELTA_LOGICAL * scale).round() as i32;
+
+        let mut next_y = pos.y;
+        if expanding && cur_logical_h < 200.0 {
+            next_y -= pad_delta_px;
+        } else if !expanding && cur_logical_h >= 200.0 {
+            next_y += pad_delta_px;
+        }
+
+        let work_area = monitor.work_area();
+        let target_w_px = (target_size.width * scale).round() as i32;
+        let target_h_px = (target_size.height * scale).round() as i32;
+        let max_x = (work_area.position.x + work_area.size.width as i32 - target_w_px)
+            .max(work_area.position.x);
+        let max_y = (work_area.position.y + work_area.size.height as i32 - target_h_px)
+            .max(work_area.position.y);
+
+        let clamped_x = pos.x.clamp(work_area.position.x, max_x);
+        let clamped_y = next_y.clamp(work_area.position.y, max_y);
+
+        if clamped_x != pos.x || clamped_y != pos.y {
+            Some(tauri::PhysicalPosition::new(clamped_x, clamped_y))
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    if expanding {
+        if let Some(pos) = next_pos {
+            let _ = window.set_position(pos);
+        }
+        window.set_size(target_size).map_err(|e| e.to_string())?;
+    } else {
+        window.set_size(target_size).map_err(|e| e.to_string())?;
+        if let Some(pos) = next_pos {
+            let _ = window.set_position(pos);
+        }
+    }
+
+    Ok(())
+}
+
 #[tauri::command]
 fn set_window_mode(window: tauri::WebviewWindow, mode: String) -> Result<String, String> {
     match mode.as_str() {
         "dock" => {
-            window
-                .set_size(clamp_logical_size(&window, 820.0, 84.0))
-                .map_err(|e| e.to_string())?;
+            apply_anchored_window_size(&window, DOCK_LOGICAL_W, DOCK_LOGICAL_H, false)?;
             Ok("dock".to_string())
         }
         "expanded" => {
-            window
-                .set_size(clamp_logical_size(&window, 1080.0, 700.0))
-                .map_err(|e| e.to_string())?;
+            apply_anchored_window_size(&window, EXPANDED_LOGICAL_W, EXPANDED_LOGICAL_H, true)?;
             Ok("expanded".to_string())
         }
         _ => Err(format!("Unsupported window mode: {mode}")),
