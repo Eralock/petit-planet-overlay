@@ -118,6 +118,7 @@ export interface Task {
   isDone: boolean;
   category: string;
   lastResetDate: string;
+  sortOrder: number;
 }
 
 export interface UpsertTaskInput {
@@ -127,6 +128,7 @@ export interface UpsertTaskInput {
   isDone?: boolean;
   category?: string;
   lastResetDate?: string;
+  sortOrder?: number;
 }
 
 export type SyncSourceStatus = "ok" | "partial" | "skipped" | "error";

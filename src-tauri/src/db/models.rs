@@ -124,6 +124,7 @@ pub struct Task {
     pub is_done: bool,
     pub category: String,
     pub last_reset_date: String,
+    pub sort_order: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -135,4 +136,5 @@ pub struct UpsertTaskInput {
     pub is_done: Option<bool>,
     pub category: Option<String>,
     pub last_reset_date: Option<String>,
+    pub sort_order: Option<i64>,
 }

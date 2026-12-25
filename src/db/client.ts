@@ -97,6 +97,10 @@ export const dbClient = {
     return invoke<number>("reset_daily_tasks_if_needed", { todayKey });
   },
 
+  reorderTasks(ids: string[]): Promise<void> {
+    return invoke<void>("reorder_tasks", { ids });
+  },
+
   getSetting(key: string): Promise<string | null> {
     return invoke<string | null>("get_setting", { key });
   },

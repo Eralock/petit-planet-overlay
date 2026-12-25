@@ -97,7 +97,8 @@ pub fn migrate(conn: &Connection) -> Result<(), String> {
             is_daily INTEGER NOT NULL DEFAULT 0,
             is_done INTEGER NOT NULL DEFAULT 0,
             category TEXT DEFAULT 'general',
-            last_reset_date TEXT DEFAULT ''
+            last_reset_date TEXT DEFAULT '',
+            sort_order INTEGER NOT NULL DEFAULT 0
         );
 
         CREATE TABLE IF NOT EXISTS settings (
@@ -106,5 +107,39 @@ pub fn migrate(conn: &Connection) -> Result<(), String> {
         );
         ",
     )
-    .map_err(|e| format!("Database migration failed: {e}"))
+    .map_err(|e| format!("Database migration failed: {e}"))?;
+
+    ensure_column(conn, "tasks", "sort_order", "INTEGER NOT NULL DEFAULT 0")
+}
+
+fn ensure_column(
+    conn: &Connection,
+    table: &str,
+    column: &str,
+    definition: &str,
+) -> Result<(), String> {
+    let pragma = format!("PRAGMA table_info({table})");
+    let mut stmt = conn
+        .prepare(&pragma)
+        .map_err(|e| format!("Failed to inspect {table} schema: {e}"))?;
+    let mut rows = stmt
+        .query([])
+        .map_err(|e| format!("Failed to query {table} schema: {e}"))?;
+
+    while let Some(row) = rows
+        .next()
+        .map_err(|e| format!("Failed to read {table} schema row: {e}"))?
+    {
+        let name: String = row
+            .get(1)
+            .map_err(|e| format!("Failed to read column name: {e}"))?;
+        if name == column {
+            return Ok(());
+        }
+    }
+
+    let alter = format!("ALTER TABLE {table} ADD COLUMN {column} {definition}");
+    conn.execute(&alter, [])
+        .map_err(|e| format!("Failed to add column {table}.{column}: {e}"))?;
+    Ok(())
 }

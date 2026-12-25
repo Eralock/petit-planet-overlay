@@ -171,6 +171,15 @@ pub fn reset_daily_tasks_if_needed(
 }
 
 #[tauri::command]
+pub fn reorder_tasks(
+    state: State<'_, Mutex<Connection>>,
+    ids: Vec<String>,
+) -> Result<(), String> {
+    let conn = lock_db(&state)?;
+    queries::reorder_tasks(&conn, ids)
+}
+
+#[tauri::command]
 pub fn get_setting(
     state: State<'_, Mutex<Connection>>,
     key: String,

@@ -516,15 +516,16 @@ fn task_row(row: &Row<'_>) -> rusqlite::Result<Task> {
         is_done: row.get::<_, i64>(3)? != 0,
         category: row.get(4)?,
         last_reset_date: row.get(5)?,
+        sort_order: row.get(6)?,
     })
 }
 
 pub fn list_tasks(conn: &Connection) -> Result<Vec<Task>, String> {
     let mut stmt = conn
         .prepare(
-            "SELECT id, title, is_daily, is_done, category, last_reset_date
+            "SELECT id, title, is_daily, is_done, category, last_reset_date, sort_order
              FROM tasks
-             ORDER BY is_daily DESC, is_done ASC, category ASC, title COLLATE NOCASE ASC",
+             ORDER BY is_done ASC, sort_order ASC, id ASC",
         )
         .map_err(|e| format!("Failed to prepare list_tasks: {e}"))?;
 
@@ -549,14 +550,15 @@ pub fn upsert_task(conn: &Connection, input: UpsertTaskInput) -> Result<Task, St
     };
 
     conn.execute(
-        "INSERT INTO tasks (id, title, is_daily, is_done, category, last_reset_date)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+        "INSERT INTO tasks (id, title, is_daily, is_done, category, last_reset_date, sort_order)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, COALESCE(?7, 0))
          ON CONFLICT(id) DO UPDATE SET
             title = excluded.title,
             is_daily = excluded.is_daily,
             is_done = excluded.is_done,
             category = excluded.category,
-            last_reset_date = excluded.last_reset_date",
+            last_reset_date = excluded.last_reset_date,
+            sort_order = COALESCE(?7, tasks.sort_order)",
         params![
             input.id,
             input.title,
@@ -564,16 +566,34 @@ pub fn upsert_task(conn: &Connection, input: UpsertTaskInput) -> Result<Task, St
             is_done,
             input.category.unwrap_or_else(|| "general".to_string()),
             input.last_reset_date.unwrap_or_default(),
+            input.sort_order,
         ],
     )
     .map_err(|e| format!("Failed to upsert task '{}': {e}", input.id))?;
 
     conn.query_row(
-        "SELECT id, title, is_daily, is_done, category, last_reset_date FROM tasks WHERE id = ?1",
+        "SELECT id, title, is_daily, is_done, category, last_reset_date, sort_order FROM tasks WHERE id = ?1",
         params![input.id],
         task_row,
     )
     .map_err(|e| format!("Failed to fetch task '{}': {e}", input.id))
+}
+
+pub fn reorder_tasks(conn: &Connection, ids: Vec<String>) -> Result<(), String> {
+    let tx = conn
+        .unchecked_transaction()
+        .map_err(|e| format!("Failed to start reorder_tasks transaction: {e}"))?;
+    {
+        let mut stmt = tx
+            .prepare("UPDATE tasks SET sort_order = ?1 WHERE id = ?2")
+            .map_err(|e| format!("Failed to prepare reorder_tasks: {e}"))?;
+        for (idx, id) in ids.iter().enumerate() {
+            stmt.execute(params![idx as i64, id])
+                .map_err(|e| format!("Failed to update sort_order for '{id}': {e}"))?;
+        }
+    }
+    tx.commit()
+        .map_err(|e| format!("Failed to commit reorder_tasks: {e}"))
 }
 
 pub fn toggle_task_done(conn: &Connection, id: &str) -> Result<bool, String> {

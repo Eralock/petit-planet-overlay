@@ -108,6 +108,7 @@ pub fn run() {
             db::commands::toggle_task_done,
             db::commands::delete_task,
             db::commands::reset_daily_tasks_if_needed,
+            db::commands::reorder_tasks,
             db::commands::get_setting,
             db::commands::set_setting,
             sync::sync_wikis,

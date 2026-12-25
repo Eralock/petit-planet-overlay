@@ -210,6 +210,7 @@ mod tests {
                 is_done: Some(true),
                 category: Some("project".to_string()),
                 last_reset_date: Some("2026-12-17".to_string()),
+                sort_order: None,
             },
         )
         .unwrap();
