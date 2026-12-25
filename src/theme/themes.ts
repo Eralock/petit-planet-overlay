@@ -1,9 +1,9 @@
 import { dbClient } from "../db/client";
 import type { TabId } from "./navigation";
 
-export type UiThemeId = "halloween" | "sakura";
+export type UiThemeId = "summer" | "halloween" | "sakura";
 
-export const DEFAULT_UI_THEME: UiThemeId = "halloween";
+export const DEFAULT_UI_THEME: UiThemeId = "summer";
 export const UI_THEME_SETTING_KEY = "ui.theme";
 export const UI_THEME_STORAGE_KEY = "petit-planet:ui.theme";
 
@@ -19,10 +19,11 @@ export interface UiThemeDefinition {
   name: string;
   shortName: string;
   subtitle: string;
-  badgeIcon: "moon" | "flower";
+  badgeIcon: "shell" | "moon" | "flower";
   swatches: readonly [string, string, string];
   bookmarkTopClass: string;
   bookmarkStitched: boolean;
+  bookmarkStitchClass: string;
   ribbons: Record<TabId, ThemeRibbonStyle>;
   assets: {
     basePath: string;
@@ -40,6 +41,58 @@ export interface UiThemeDefinition {
 }
 
 export const UI_THEMES: Record<UiThemeId, UiThemeDefinition> = {
+  summer: {
+    id: "summer",
+    name: "Été — Lagune & Sable Doré",
+    shortName: "Été",
+    subtitle: "Lagune & Sable Doré",
+    badgeIcon: "shell",
+    swatches: ["#1D3F46", "#E5C886", "#53B8BE"],
+    bookmarkTopClass: "top-[108px]",
+    bookmarkStitched: true,
+    bookmarkStitchClass: "border-dashed border-[#172F33]/35",
+    ribbons: {
+      compendium: {
+        bg: "bg-gradient-to-b from-[#53B8BE] to-[#3E9FA6]",
+        text: "text-[#142A2D]",
+      },
+      neighbors: {
+        bg: "bg-gradient-to-b from-[#E48475] to-[#CE6E5F]",
+        text: "text-[#2B1815]",
+      },
+      map: {
+        bg: "bg-gradient-to-b from-[#DFBA74] to-[#CAA15A]",
+        text: "text-[#2B2214]",
+      },
+      notes: {
+        bg: "bg-gradient-to-b from-[#68A890] to-[#518E77]",
+        text: "text-[#142822]",
+      },
+      ai: {
+        bg: "bg-gradient-to-b from-[#F6E3A6] to-[#E5CA7E]",
+        text: "text-[#241F14]",
+        activeGlow: "drop-shadow-[0_0_12px_rgba(246,227,166,0.52)]",
+        starColor: "text-[#241F14]",
+      },
+    },
+    assets: {
+      basePath: "/theme/summer",
+      bannerFish: "/theme/summer/banner-fish-summer.png",
+    },
+    aiButton: {
+      active:
+        "border-[#FFF8DC] bg-gradient-to-b from-[#FBE69F] to-[#E3B85A] text-[#1D2E30] shadow-[0_0_20px_rgba(246,216,130,0.65)]",
+      inactive:
+        "border-[#FFF4CE]/90 bg-gradient-to-b from-[#F8DE8D] to-[#DFB252] text-[#1D2E30] shadow-[0_0_16px_rgba(246,216,130,0.45)] hover:brightness-105",
+      iconClass: "text-[#1D2E30]",
+    },
+    cardCheck: {
+      collected:
+        "border border-[#E5C886]/75 bg-[#9AD3C8] text-[#173134] shadow-[0_1px_4px_rgba(10,28,34,0.38)]",
+      uncollected:
+        "border border-[#94C6CA]/50 bg-transparent text-transparent hover:border-[#9AD3C8]/85 hover:text-[#9AD3C8]/85",
+    },
+  },
   halloween: {
     id: "halloween",
     name: "Halloween — Grimoire d'Automne",
@@ -49,6 +102,7 @@ export const UI_THEMES: Record<UiThemeId, UiThemeDefinition> = {
     swatches: ["#291F34", "#DFA35E", "#C87436"],
     bookmarkTopClass: "top-[184px]",
     bookmarkStitched: true,
+    bookmarkStitchClass: "border-dashed border-white/30",
     ribbons: {
       compendium: {
         bg: "bg-gradient-to-b from-[#6D4E96] to-[#563B7A]",
@@ -99,6 +153,7 @@ export const UI_THEMES: Record<UiThemeId, UiThemeDefinition> = {
     swatches: ["#273E3A", "#D4BC82", "#F1A7B7"],
     bookmarkTopClass: "top-[82px]",
     bookmarkStitched: false,
+    bookmarkStitchClass: "border-white/25",
     ribbons: {
       compendium: {
         bg: "bg-gradient-to-b from-[#658F7D] to-[#4E7464]",
@@ -143,8 +198,9 @@ export const UI_THEMES: Record<UiThemeId, UiThemeDefinition> = {
 };
 
 export const UI_THEME_LIST: readonly UiThemeDefinition[] = [
-  UI_THEMES.halloween,
+  UI_THEMES.summer,
   UI_THEMES.sakura,
+  UI_THEMES.halloween,
 ];
 
 export function isUiThemeId(value: unknown): value is UiThemeId {

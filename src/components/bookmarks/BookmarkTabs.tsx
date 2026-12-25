@@ -85,14 +85,12 @@ export function BookmarkTabs({
               style.activeGlow ?? "",
             ].join(" ")}
           >
-            {/* Coutures pointillées (Halloween) ou filet continu (Sakura) */}
+            {/* Coutures pointillées ou filet continu selon thème */}
             <span
               aria-hidden="true"
               className={[
                 "pointer-events-none absolute inset-x-0 inset-y-[3px] border-y",
-                themeDef.bookmarkStitched
-                  ? "border-dashed border-white/30"
-                  : "border-white/25",
+                themeDef.bookmarkStitchClass,
               ].join(" ")}
             />
 

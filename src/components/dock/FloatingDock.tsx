@@ -12,7 +12,6 @@ import {
   PanelTopOpen,
   Search,
   Settings,
-  SlidersHorizontal,
   Sprout,
   X,
 } from "lucide-react";
@@ -22,7 +21,6 @@ import {
   type WindowMode,
 } from "../../theme/navigation";
 import {
-  getNextUiTheme,
   getUiTheme,
   UI_THEME_LIST,
   type UiThemeId,
@@ -53,6 +51,36 @@ interface FloatingDockProps {
   onOpenSettings: (section?: "appearance" | "ai" | "data" | "updates") => void;
   onQuickSearchSelect: (selection: QuickSearchSelection) => void;
   onAskOracleFromSearch: (query: string) => void;
+}
+
+function SummerShellIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path
+        d="M12 4.2C6.8 4.2 3.2 7.8 3.2 12.2C3.2 14.9 5 16.8 7.5 17.6L9.1 19.6H14.9L16.5 17.6C19 16.8 20.8 14.9 20.8 12.2C20.8 7.8 17.2 4.2 12 4.2Z"
+        fill="#F0D38C"
+      />
+      <path
+        d="M12 4.4V17.6M12 17.6L8.2 5.4M12 17.6L15.8 5.4M12 17.6L5.2 8.4M12 17.6L18.8 8.4"
+        stroke="#B98A3E"
+        strokeWidth="1.05"
+        strokeLinecap="round"
+        strokeOpacity="0.65"
+      />
+      <path
+        d="M8.8 19.5H15.2"
+        stroke="#FFF4CE"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+        strokeOpacity="0.8"
+      />
+    </svg>
+  );
 }
 
 function HalloweenBrandIcon({ className = "h-4 w-4" }: { className?: string }) {
@@ -179,7 +207,9 @@ export function FloatingDock({
           <GripVertical className="pointer-events-none h-3.5 w-3.5" />
         </span>
 
-        {theme === "halloween" ? (
+        {theme === "summer" ? (
+          <SummerShellIcon className="pointer-events-none h-[20px] w-[20px]" />
+        ) : theme === "halloween" ? (
           <HalloweenBrandIcon className="pointer-events-none h-[19px] w-[19px]" />
         ) : (
           <Sprout
@@ -301,62 +331,24 @@ export function FloatingDock({
           </div>
         )}
 
-        {/* Bouton Switch de Thème dédié (juste à gauche de Mode IA) */}
-        <button
-          type="button"
-          data-testid="theme-switch-button"
-          onClick={() => onThemeChange(getNextUiTheme(theme))}
-          title={`Thème actif : ${themeDef.name} — Cliquer pour basculer`}
-          aria-label={`Changer de thème (actuel : ${themeDef.shortName})`}
-          className={[
-            "flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--theme-pill-border)] bg-[var(--theme-pill-bg)] text-[11px] font-medium text-[var(--theme-text-secondary)] transition-all duration-150 hover:border-[var(--theme-border-strong)] hover:bg-[var(--theme-pill-bg-hover)] hover:text-[var(--theme-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar/80",
-            mode === "dock" ? "w-7 px-0" : "px-2.5",
-          ].join(" ")}
-        >
-          {theme === "halloween" ? (
-            <HalloweenBrandIcon className="h-3.5 w-3.5 shrink-0" />
-          ) : (
-            <SakuraFlowerIcon className="h-3.5 w-3.5 shrink-0" />
-          )}
-          {mode === "expanded" && <span>{themeDef.shortName}</span>}
-        </button>
-
-        {/* Pilule dorée Mode IA lumineuse */}
-        <button
-          type="button"
-          onClick={() => {
-            setDropdownOpen(false);
-            onToggleOracleMode();
-          }}
-          aria-pressed={oracleMode}
-          title={
-            oracleMode
-              ? "Désactiver le mode Oracle IA (Ctrl+I)"
-              : "Activer le mode Oracle IA (Ctrl+I)"
-          }
-          className={[
-            "flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all duration-200",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar",
-            oracleMode ? themeDef.aiButton.active : themeDef.aiButton.inactive,
-          ].join(" ")}
-        >
-          <StellarStarIcon
-            className={["h-3.5 w-3.5", themeDef.aiButton.iconClass].join(" ")}
-          />
-          <span>Mode IA</span>
-        </button>
-
-        {/* Popover discret d'options (Thèmes, Verre mat & raccourcis) */}
+        {/* Bouton Switch de Thème ouvrant le mini-menu (Thèmes Été/Sakura/Halloween + Verre mat + Raccourcis) */}
         <div ref={optionsBoxRef} className="relative">
           <button
             type="button"
+            data-testid="theme-switch-button"
             onClick={() => setOptionsOpen((prev) => !prev)}
             aria-expanded={optionsOpen}
-            aria-label="Thèmes, opacité et raccourcis"
-            title="Thèmes, opacité verre mat & raccourcis"
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--theme-text-muted)] transition-colors hover:bg-white/10 hover:text-[var(--theme-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar/80"
+            title={`Thème actif : ${themeDef.name} — Thèmes, opacité & raccourcis`}
+            aria-label={`Changer de thème ou options (actuel : ${themeDef.shortName})`}
+            className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--theme-pill-border)] bg-[var(--theme-pill-bg)] text-[var(--theme-text-secondary)] transition-all duration-150 hover:border-[var(--theme-border-strong)] hover:bg-[var(--theme-pill-bg-hover)] hover:text-[var(--theme-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar/80"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
+            {theme === "summer" ? (
+              <SummerShellIcon className="h-4 w-4 shrink-0" />
+            ) : theme === "halloween" ? (
+              <HalloweenBrandIcon className="h-3.5 w-3.5 shrink-0" />
+            ) : (
+              <SakuraFlowerIcon className="h-3.5 w-3.5 shrink-0" />
+            )}
           </button>
 
           {optionsOpen && (
@@ -373,6 +365,7 @@ export function FloatingDock({
                       <button
                         key={item.id}
                         type="button"
+                        data-testid={`theme-option-${item.id}`}
                         onClick={() => onThemeChange(item.id)}
                         className={[
                           "flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition-colors",
@@ -392,7 +385,7 @@ export function FloatingDock({
                             ))}
                           </span>
                           <span className="truncate font-medium">
-                            {item.shortName}
+                            {item.name}
                           </span>
                         </span>
                         {selected && (
@@ -443,11 +436,36 @@ export function FloatingDock({
                 className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--theme-popover-border)] bg-[var(--theme-button-bg)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--theme-text-primary)] transition-colors hover:border-[var(--theme-border-strong)] hover:bg-[var(--theme-button-bg-hover)]"
               >
                 <Settings className="h-3.5 w-3.5 text-[var(--theme-gold)]" />
-                <span>Paramètres & Mises à jour</span>
+                <span>Paramètres &amp; Mises à jour</span>
               </button>
             </div>
           )}
         </div>
+
+        {/* Pilule dorée Mode IA lumineuse */}
+        <button
+          type="button"
+          onClick={() => {
+            setDropdownOpen(false);
+            onToggleOracleMode();
+          }}
+          aria-pressed={oracleMode}
+          title={
+            oracleMode
+              ? "Désactiver le mode Oracle IA (Ctrl+I)"
+              : "Activer le mode Oracle IA (Ctrl+I)"
+          }
+          className={[
+            "flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all duration-200",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stellar",
+            oracleMode ? themeDef.aiButton.active : themeDef.aiButton.inactive,
+          ].join(" ")}
+        >
+          <StellarStarIcon
+            className={["h-3.5 w-3.5", themeDef.aiButton.iconClass].join(" ")}
+          />
+          <span>Mode IA</span>
+        </button>
 
         {/* Contrôles fenêtre : bascule barre ↔ fenêtre + fermer */}
         <div className="flex items-center gap-0.5 pl-0.5 text-[var(--theme-text-secondary)]">

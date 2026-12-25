@@ -432,7 +432,7 @@ export function MapCanvas({
             height: aspectRatio < 1 ? "min(360px, 52vh)" : "auto",
             maxHeight: "360px",
           }}
-          className="relative overflow-visible rounded-lg border border-stellar/35 bg-[#151D18] shadow-[0_14px_40px_rgba(0,0,0,0.5)]"
+          className="relative overflow-visible rounded-lg border border-stellar/35 bg-[var(--theme-ink-deep)] shadow-[0_14px_40px_rgba(0,0,0,0.5)]"
         >
           {hasImage ? (
             <CachedImage
@@ -722,9 +722,9 @@ function ProceduralMapBackdrop({ mapName }: { mapName: string }) {
     >
       <defs>
         <radialGradient id="pp-map-glow" cx="50%" cy="48%" r="60%">
-          <stop offset="0%" stopColor="#26372C" stopOpacity="0.95" />
-          <stop offset="65%" stopColor="#18221C" stopOpacity="0.98" />
-          <stop offset="100%" stopColor="#111613" stopOpacity="1" />
+          <stop offset="0%" stopColor="var(--theme-ink)" stopOpacity="0.95" />
+          <stop offset="65%" stopColor="var(--theme-ink-deep)" stopOpacity="0.98" />
+          <stop offset="100%" stopColor="var(--theme-ink-deep)" stopOpacity="1" />
         </radialGradient>
         <pattern
           id="pp-map-grid"
@@ -735,8 +735,8 @@ function ProceduralMapBackdrop({ mapName }: { mapName: string }) {
           <path
             d="M 50 0 L 0 0 0 50"
             fill="none"
-            stroke="#7BA382"
-            strokeOpacity="0.12"
+            stroke="var(--theme-bamboo)"
+            strokeOpacity="0.14"
             strokeWidth="1"
           />
         </pattern>
@@ -745,22 +745,22 @@ function ProceduralMapBackdrop({ mapName }: { mapName: string }) {
       <rect width="1000" height="620" fill="url(#pp-map-grid)" />
 
       {/* Courbes topographiques stylisées */}
-      <g fill="none" stroke="#7BA382" strokeOpacity="0.22" strokeWidth="1.5">
+      <g fill="none" stroke="var(--theme-bamboo)" strokeOpacity="0.22" strokeWidth="1.5">
         <ellipse cx="500" cy="310" rx="340" ry="205" />
         <ellipse cx="500" cy="310" rx="255" ry="150" strokeDasharray="6 6" />
-        <ellipse cx="500" cy="310" rx="165" ry="95" stroke="#D8B46A" strokeOpacity="0.24" />
+        <ellipse cx="500" cy="310" rx="165" ry="95" stroke="var(--theme-gold)" strokeOpacity="0.24" />
       </g>
 
       {/* Axes cardinaux */}
-      <g stroke="#D8B46A" strokeOpacity="0.18" strokeWidth="1">
+      <g stroke="var(--theme-gold)" strokeOpacity="0.18" strokeWidth="1">
         <line x1="500" y1="30" x2="500" y2="590" />
         <line x1="40" y1="310" x2="960" y2="310" />
       </g>
 
       {/* Repères cardinaux */}
       <g
-        fill="#D8B46A"
-        fillOpacity="0.48"
+        fill="var(--theme-gold)"
+        fillOpacity="0.52"
         fontSize="14"
         fontFamily="serif"
         textAnchor="middle"
@@ -776,7 +776,7 @@ function ProceduralMapBackdrop({ mapName }: { mapName: string }) {
         x="500"
         y="316"
         textAnchor="middle"
-        fill="#F4EFE6"
+        fill="var(--theme-text-primary)"
         fillOpacity="0.22"
         fontSize="26"
         fontFamily="Georgia, serif"

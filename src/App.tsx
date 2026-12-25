@@ -624,9 +624,11 @@ export default function App() {
         className="flex h-screen w-screen items-center justify-center overflow-hidden"
         style={{
           background:
-            uiTheme === "halloween"
-              ? "radial-gradient(circle at 38% 12%, #6d535c 0%, #3e2845 36%, #241932 72%, #171022 100%)"
-              : "radial-gradient(circle at 22% 22%, #c9b5d4 0%, #d8c7d1 30%, #e7d9cf 58%, #bcd0c7 100%)",
+            uiTheme === "summer"
+              ? "linear-gradient(145deg, #9AD8EA 0%, #68C1D1 36%, #9AD8D2 66%, #EEDAB0 100%)"
+              : uiTheme === "halloween"
+                ? "radial-gradient(circle at 38% 12%, #6d535c 0%, #3e2845 36%, #241932 72%, #171022 100%)"
+                : "radial-gradient(circle at 22% 22%, #c9b5d4 0%, #d8c7d1 30%, #e7d9cf 58%, #bcd0c7 100%)",
         }}
       >
         <div

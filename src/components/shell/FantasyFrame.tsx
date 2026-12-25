@@ -46,6 +46,74 @@ export function FantasyFrame({
   const isExpandedVisible =
     windowPhase === "expanded" || (windowPhase === "expanding" && expandOpen);
 
+  if (theme === "summer") {
+    if (mode === "dock") {
+      return (
+        <div
+          aria-hidden="true"
+          className="overlay-frame-dock pointer-events-none absolute inset-0 z-30 overflow-visible select-none"
+        >
+          <img
+            src="/theme/summer/coastal-top-right.png"
+            alt=""
+            draggable={false}
+            className="absolute -top-[10px] -right-[24px] h-auto w-[54px] object-contain drop-shadow-[0_4px_10px_rgba(10,28,34,0.34)]"
+          />
+          <img
+            src="/theme/summer/coastal-bottom-left.png"
+            alt=""
+            draggable={false}
+            className="absolute -bottom-[10px] -left-[22px] h-auto w-[54px] object-contain drop-shadow-[0_4px_10px_rgba(10,28,34,0.34)]"
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div
+        aria-hidden="true"
+        data-ornaments-visible={isExpandedVisible ? "true" : "false"}
+        className="overlay-frame-ornaments pointer-events-none absolute inset-0 z-30 overflow-visible select-none"
+      >
+        {oracleMode && (
+          <div className="absolute inset-0 rounded-[16px] ring-1 ring-[#F0C65B]/50" />
+        )}
+
+        {/* Composition verticale gauche : collée au cadre doré gauche (~28px par-dessus la bordure), zéro coupe */}
+        <img
+          src="/theme/summer/coastal-left.png"
+          alt=""
+          draggable={false}
+          className="absolute top-[74px] right-[calc(100%-28px)] h-[456px] w-auto object-contain object-right drop-shadow-[0_6px_14px_rgba(10,28,34,0.36)]"
+        />
+
+        {/* Coin haut-droit : coquille & hibiscus collés sur l'angle supérieur droit, zéro coupe */}
+        <img
+          src="/theme/summer/coastal-top-right.png"
+          alt=""
+          draggable={false}
+          className="absolute -top-[20px] -right-[42px] h-auto w-[114px] object-contain drop-shadow-[0_5px_12px_rgba(10,28,34,0.34)]"
+        />
+
+        {/* Coin bas-gauche : coquillage, perle et vague collés sur l'angle bas-gauche */}
+        <img
+          src="/theme/summer/coastal-bottom-left.png"
+          alt=""
+          draggable={false}
+          className="absolute -bottom-[18px] -left-[16px] h-auto w-[132px] object-contain drop-shadow-[0_5px_12px_rgba(10,28,34,0.34)]"
+        />
+
+        {/* Coin bas-droit : vague, palme et hibiscus collés sur le bord et l'angle bas-droit */}
+        <img
+          src="/theme/summer/coastal-bottom-right.png"
+          alt=""
+          draggable={false}
+          className="absolute -right-[40px] -bottom-[18px] h-auto w-[108px] object-contain drop-shadow-[0_5px_12px_rgba(10,28,34,0.34)]"
+        />
+      </div>
+    );
+  }
+
   if (theme === "halloween") {
     if (mode === "dock") {
       return (

@@ -1,5 +1,5 @@
 @theme inline {
-  /* Palette sémantique pilotée par le thème actif (data-theme="halloween" | "sakura") */
+  /* Palette sémantique pilotée par le thème actif (data-theme="summer" | "halloween" | "sakura") */
   --color-bamboo: var(--theme-bamboo);
   --color-celadon: var(--theme-celadon);
   --color-parchment: var(--theme-text-primary);
@@ -29,16 +29,82 @@
 }
 
 :root,
-[data-theme="halloween"] {
+[data-theme="summer"] {
   --matte-opacity: 0.88;
   --paper-grain-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='0.55'/%3E%3C/svg%3E");
 
+  /* Été — Lagune & Sable Doré (pipetté 1:1) */
+  --theme-panel-top: rgba(29, 63, 70, var(--matte-opacity));
+  --theme-panel-bottom: rgba(22, 49, 55, var(--matte-opacity));
+  --theme-panel-border: #E5C886;
+  --theme-panel-inner-border: rgba(229, 200, 134, 0.34);
+  --theme-panel-shadow: 0 18px 44px rgba(10, 28, 34, 0.52);
+  --theme-panel-inset: rgba(248, 245, 238, 0.14);
+  --theme-divider: rgba(229, 200, 134, 0.24);
+
+  --theme-banner-border: rgba(229, 200, 134, 0.65);
+  --theme-banner-scrim-bottom: rgba(21, 49, 54, 0.72);
+  --theme-banner-scrim-left: rgba(21, 49, 54, 0.54);
+  --theme-sync-bg: rgba(57, 88, 90, 0.72);
+  --theme-sync-bg-hover: rgba(70, 108, 110, 0.84);
+  --theme-sync-border: rgba(229, 200, 134, 0.38);
+  --theme-counter-bg: rgba(27, 53, 58, 0.82);
+
+  --theme-search-bg: rgba(49, 85, 92, 0.85);
+  --theme-search-border: rgba(168, 208, 212, 0.25);
+  --theme-search-focus: rgba(229, 200, 134, 0.68);
+
+  --theme-pill-bg: rgba(51, 88, 95, 0.90);
+  --theme-pill-bg-hover: rgba(62, 106, 114, 0.95);
+  --theme-pill-border: rgba(158, 200, 204, 0.30);
+  --theme-pill-active-bg: rgba(68, 114, 122, 0.94);
+  --theme-pill-active-border: rgba(229, 200, 134, 0.72);
+
+  --theme-card-bg: rgba(55, 95, 100, 0.86);
+  --theme-card-bg-uncollected: rgba(47, 82, 87, 0.80);
+  --theme-card-bg-hover: rgba(64, 110, 116, 0.90);
+  --theme-card-elevated: rgba(62, 105, 111, 0.92);
+  --theme-card-border-collected: #D9BE80;
+  --theme-card-border-collected-hover: #E5C886;
+  --theme-card-border-uncollected: rgba(148, 198, 202, 0.30);
+  --theme-card-shadow: inset 0 1px 0 rgba(248, 245, 238, 0.10), 0 4px 14px rgba(10, 28, 34, 0.32);
+
+  --theme-micro-pill-bg: rgba(39, 70, 75, 0.88);
+  --theme-micro-pill-border: rgba(255, 255, 255, 0.12);
+
+  --theme-popover-bg: rgba(24, 52, 58, 0.96);
+  --theme-popover-border: rgba(229, 200, 134, 0.48);
+  --theme-button-bg: rgba(47, 84, 90, 0.92);
+  --theme-button-bg-hover: rgba(61, 104, 111, 0.96);
+
+  --theme-text-primary: #F8F5EE;
+  --theme-text-secondary: #DFE7E6;
+  --theme-text-muted: #AEC7C9;
+  --theme-gold: #F0C65B;
+  --theme-bamboo: #68A890;
+  --theme-celadon: #53B8BE;
+  --theme-plum: #E48475;
+  --theme-ink: #1D3F46;
+  --theme-ink-deep: #153136;
+
+  --theme-border-subtle: rgba(148, 198, 202, 0.30);
+  --theme-border-strong: rgba(229, 200, 134, 0.58);
+  --theme-border-stellar: rgba(240, 198, 91, 0.80);
+
+  --theme-scroll-thumb: rgba(229, 200, 134, 0.34);
+  --theme-scroll-thumb-hover: rgba(229, 200, 134, 0.58);
+  --theme-slider-track: rgba(148, 198, 202, 0.32);
+  --theme-slider-border: #E5C886;
+  --theme-oracle-ring-bg: rgba(24, 52, 58, 0.92);
+}
+
+[data-theme="halloween"] {
   /* Halloween — Grimoire d'Automne (pipetté 1:1) */
   --theme-panel-top: rgba(41, 31, 52, var(--matte-opacity));
   --theme-panel-bottom: rgba(31, 23, 41, var(--matte-opacity));
   --theme-panel-border: #DFA35E;
   --theme-panel-inner-border: rgba(223, 163, 94, 0.34);
-  --theme-panel-shadow: none;
+  --theme-panel-shadow: 0 0 0 transparent;
   --theme-panel-inset: rgba(250, 242, 230, 0.12);
   --theme-divider: rgba(223, 163, 94, 0.24);
 
@@ -104,7 +170,7 @@
   --theme-panel-bottom: rgba(34, 54, 51, var(--matte-opacity));
   --theme-panel-border: #D4BC82;
   --theme-panel-inner-border: rgba(212, 188, 130, 0.28);
-  --theme-panel-shadow: none;
+  --theme-panel-shadow: 0 0 0 transparent;
   --theme-panel-inset: rgba(246, 241, 231, 0.14);
   --theme-divider: rgba(212, 188, 130, 0.22);
 
@@ -172,9 +238,11 @@
     var(--theme-panel-top) 0%,
     var(--theme-panel-bottom) 100%
   );
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   border: 1.5px solid var(--theme-panel-border);
   border-radius: 16px;
-  box-shadow: inset 0 1px 0 var(--theme-panel-inset);
+  box-shadow: inset 0 1px 0 var(--theme-panel-inset), var(--theme-panel-shadow);
   transition:
     background 220ms var(--ease-botanical),
     border-color 220ms var(--ease-botanical),

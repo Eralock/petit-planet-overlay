@@ -21,6 +21,15 @@ interface CompendiumHeaderProps {
   onSyncWikis: () => void;
 }
 
+const BANNER_GRADIENT_SUMMER: Record<CompendiumCategory, string> = {
+  fish: "from-[#1E5964] via-[#3A8F99] to-[#C8B282]",
+  bug: "from-[#214D4A] via-[#336E64] to-[#264E4A]",
+  shore: "from-[#1D4B55] via-[#307480] to-[#3B6D6A]",
+  crop: "from-[#275145] via-[#3C7560] to-[#4A6E50]",
+  recipe: "from-[#443C38] via-[#665649] to-[#3B3935]",
+  item: "from-[#2D4A50] via-[#476B6E] to-[#3B5555]",
+};
+
 const BANNER_GRADIENT_SAKURA: Record<CompendiumCategory, string> = {
   fish: "from-[#3A5956] to-[#5C7F78]",
   bug: "from-[#284438] via-[#345646] to-[#21362D]",
@@ -57,7 +66,11 @@ export function CompendiumHeader({
     COMPENDIUM_CATEGORIES[0];
 
   const gradientMap =
-    theme === "halloween" ? BANNER_GRADIENT_HALLOWEEN : BANNER_GRADIENT_SAKURA;
+    theme === "summer"
+      ? BANNER_GRADIENT_SUMMER
+      : theme === "halloween"
+        ? BANNER_GRADIENT_HALLOWEEN
+        : BANNER_GRADIENT_SAKURA;
 
   const syncPct =
     syncProgress && syncProgress.total > 0
@@ -71,7 +84,8 @@ export function CompendiumHeader({
     <div className="space-y-1.5">
       <header
         className={[
-          "relative h-[132px] overflow-hidden rounded-[12px] border border-[var(--theme-banner-border)] bg-gradient-to-r shadow-[inset_0_1px_0_rgba(250,242,230,0.14)]",
+          "relative overflow-hidden rounded-[12px] border border-[var(--theme-banner-border)] bg-gradient-to-r shadow-[inset_0_1px_0_rgba(250,242,230,0.14)]",
+          theme === "summer" ? "h-[144px]" : "h-[132px]",
           gradientMap[category],
         ].join(" ")}
       >
@@ -102,9 +116,11 @@ export function CompendiumHeader({
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              theme === "halloween"
-                ? "linear-gradient(180deg, transparent 36%, rgba(27, 19, 36, 0.78) 100%), linear-gradient(90deg, rgba(27, 19, 36, 0.28) 0%, transparent 48%)"
-                : "linear-gradient(180deg, transparent 42%, rgba(24, 41, 38, 0.55) 100%), linear-gradient(90deg, rgba(31, 53, 50, 0.52) 0%, transparent 55%)",
+              theme === "summer"
+                ? "linear-gradient(180deg, transparent 40%, rgba(21, 49, 54, 0.72) 100%), linear-gradient(90deg, rgba(21, 49, 54, 0.52) 0%, transparent 50%)"
+                : theme === "halloween"
+                  ? "linear-gradient(180deg, transparent 36%, rgba(27, 19, 36, 0.78) 100%), linear-gradient(90deg, rgba(27, 19, 36, 0.28) 0%, transparent 48%)"
+                  : "linear-gradient(180deg, transparent 42%, rgba(24, 41, 38, 0.55) 100%), linear-gradient(90deg, rgba(31, 53, 50, 0.52) 0%, transparent 55%)",
           }}
         />
 
@@ -152,12 +168,14 @@ export function CompendiumHeader({
                 : "border-[var(--theme-sync-border)] bg-[var(--theme-sync-bg)] text-[var(--theme-text-primary)] hover:border-[var(--theme-border-strong)] hover:bg-[var(--theme-sync-bg-hover)]",
             ].join(" ")}
           >
-            {isSyncing && (
-              <RefreshCw
-                className="h-3.5 w-3.5 animate-spin text-[var(--theme-gold)]"
-                aria-hidden="true"
-              />
-            )}
+            <RefreshCw
+              className={
+                isSyncing
+                  ? "h-3.5 w-3.5 animate-spin text-[var(--theme-gold)]"
+                  : "h-3.5 w-3.5 text-[var(--theme-text-primary)]/90"
+              }
+              aria-hidden="true"
+            />
             <span>{isSyncing ? "Synchronisation…" : "Sync Wikis"}</span>
           </button>
         </div>

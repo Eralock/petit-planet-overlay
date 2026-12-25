@@ -143,19 +143,19 @@ export function CompendiumCard({
       </button>
 
       {/* Centre haut : grande illustration centrée sans boîte/cadre carré */}
-      <div className="flex h-[76px] w-full items-center justify-center pr-3">
+      <div className="flex h-[76px] w-full items-center justify-center">
         <CachedImage
           src={thumbUrl}
           alt={entry.nameFr}
           loading="lazy"
-          className="max-h-[74px] max-w-[82%] object-contain drop-shadow-[0_4px_10px_rgba(12,8,20,0.42)] transition-transform duration-200 group-hover:scale-105"
+          className="max-h-[72px] max-w-[82%] object-contain drop-shadow-[0_4px_10px_rgba(8,24,28,0.4)] transition-transform duration-200 group-hover:scale-105"
           fallback={iconFallback}
         />
       </div>
 
-      {/* Bas de carte : Titre serif + 2 micro-pilules + pièce dorée et prix */}
+      {/* Bas de carte : Titre serif centré + 2 micro-pilules + pièce dorée et prix */}
       <div className="min-w-0">
-        <h3 className="truncate font-display text-[17.5px] font-semibold leading-tight text-[var(--theme-text-primary)]">
+        <h3 className="truncate text-center font-display text-[17.5px] font-semibold leading-tight text-[var(--theme-text-primary)]">
           {entry.nameFr}
         </h3>
 

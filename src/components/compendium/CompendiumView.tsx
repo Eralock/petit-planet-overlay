@@ -31,6 +31,129 @@ const PAGE_SIZE = 40;
 const SEARCH_DEBOUNCE_MS = 150;
 const FETCH_LIMIT = 250;
 
+const BROWSER_PREVIEW_FISH_SUMMER: Entry[] = [
+  {
+    id: "preview-carpe-corail",
+    category: "fish",
+    nameFr: "Carpe Corail",
+    nameEn: "Coral Carp",
+    location: "Crique Corail",
+    region: "Lagune Est",
+    season: "Été",
+    timeWindow: "Matin",
+    weather: "Soleil",
+    sellPrice: 450,
+    metadataJson: JSON.stringify({
+      rarity: "Commun",
+      thumbUrl: "/theme/summer/fish-carpe-corail.png",
+    }),
+    sourceUrl: "",
+    isUserVerified: true,
+    isCollected: true,
+    updatedAt: "2026-12-25",
+  },
+  {
+    id: "preview-gobie-lagon",
+    category: "fish",
+    nameFr: "Gobie Lagon",
+    nameEn: "Lagoon Goby",
+    location: "Récif Turquoise",
+    region: "Lagune Sud",
+    season: "Été",
+    timeWindow: "Jour",
+    weather: "Clair",
+    sellPrice: 1200,
+    metadataJson: JSON.stringify({
+      rarity: "Rare",
+      thumbUrl: "/theme/summer/fish-gobie-lagon.png",
+    }),
+    sourceUrl: "",
+    isUserVerified: true,
+    isCollected: true,
+    updatedAt: "2026-12-25",
+  },
+  {
+    id: "preview-koi-sables",
+    category: "fish",
+    nameFr: "Koi des Sables",
+    nameEn: "Sand Koi",
+    location: "Plage Dorée",
+    region: "Baie d'Ambre",
+    season: "Été",
+    timeWindow: "Soir",
+    weather: "Soleil",
+    sellPrice: 2400,
+    metadataJson: JSON.stringify({
+      rarity: "Épique",
+      thumbUrl: "/theme/summer/fish-koi-sables.png",
+    }),
+    sourceUrl: "",
+    isUserVerified: true,
+    isCollected: true,
+    updatedAt: "2026-12-25",
+  },
+  {
+    id: "preview-vairon-azur",
+    category: "fish",
+    nameFr: "Vairon Azur",
+    nameEn: "Azure Minnow",
+    location: "Anse Claire",
+    region: "Rivage Nord",
+    season: "Été",
+    timeWindow: "Jour",
+    weather: "Clair",
+    sellPrice: 350,
+    metadataJson: JSON.stringify({
+      rarity: "Commun",
+      thumbUrl: "/theme/summer/fish-vairon-azur.png",
+    }),
+    sourceUrl: "",
+    isUserVerified: true,
+    isCollected: true,
+    updatedAt: "2026-12-25",
+  },
+  {
+    id: "preview-loche-coquillage",
+    category: "fish",
+    nameFr: "Loche Coquillage",
+    nameEn: "Shell Loach",
+    location: "Sables Blancs",
+    region: "Lagune Ouest",
+    season: "Été",
+    timeWindow: "Matin",
+    weather: "Brise",
+    sellPrice: 600,
+    metadataJson: JSON.stringify({
+      rarity: "Peu commun",
+      thumbUrl: "/theme/summer/fish-loche-coquillage.png",
+    }),
+    sourceUrl: "",
+    isUserVerified: true,
+    isCollected: true,
+    updatedAt: "2026-12-25",
+  },
+  {
+    id: "preview-dorade-solaire",
+    category: "fish",
+    nameFr: "Dorade Solaire",
+    nameEn: "Solar Bream",
+    location: "Mer Solaire",
+    region: "Cap Tropical",
+    season: "Été",
+    timeWindow: "Soir",
+    weather: "Étoilé",
+    sellPrice: 3100,
+    metadataJson: JSON.stringify({
+      rarity: "Légendaire",
+      thumbUrl: "/theme/summer/fish-dorade-solaire.png",
+    }),
+    sourceUrl: "",
+    isUserVerified: true,
+    isCollected: true,
+    updatedAt: "2026-12-25",
+  },
+];
+
 const BROWSER_PREVIEW_FISH_HALLOWEEN: Entry[] = [
   {
     id: "preview-carpe-fantome",
@@ -286,9 +409,11 @@ export function CompendiumView({
   onSelectCategory,
 }: CompendiumViewProps) {
   const previewFishList =
-    theme === "halloween"
-      ? BROWSER_PREVIEW_FISH_HALLOWEEN
-      : BROWSER_PREVIEW_FISH_SAKURA;
+    theme === "summer"
+      ? BROWSER_PREVIEW_FISH_SUMMER
+      : theme === "halloween"
+        ? BROWSER_PREVIEW_FISH_HALLOWEEN
+        : BROWSER_PREVIEW_FISH_SAKURA;
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);

@@ -76,7 +76,9 @@ export function OverlayShell({
       className={[
         "overlay-shell-root box-border h-full w-full bg-transparent text-[var(--theme-text-primary)] select-none",
         isExpandedCanvas
-          ? "pt-7 pr-[124px] pb-7 pl-10"
+          ? theme === "summer"
+            ? "pt-7 pr-[114px] pb-7 pl-[104px]"
+            : "pt-7 pr-[116px] pb-7 pl-12"
           : "pt-3.5 pr-[56px] pb-3.5 pl-10",
       ].join(" ")}
     >
@@ -85,7 +87,7 @@ export function OverlayShell({
         {/* Chrome verre mat séparé pour transition GPU clip-path sans couper les ornements */}
         <div
           aria-hidden="true"
-          className="surface-matte overlay-shell-chrome pointer-events-none absolute inset-0"
+          className="surface-matte overlay-shell-chrome pointer-events-none absolute inset-0 z-[5]"
         />
 
         {/* Ornements aquarelle dynamiques selon le thème */}
