@@ -229,10 +229,8 @@ export async function savePetSettings(
     dbClient.setSetting(KEYS.behavior, clamped.behavior),
   ]);
 
-  await Promise.all([
-    setPetVisible(clamped.enabled).catch(() => undefined),
-    setPetClickThrough(clamped.clickThrough).catch(() => undefined),
-  ]);
+  await setPetVisible(clamped.enabled).catch(() => undefined);
+  await setPetClickThrough(clamped.clickThrough).catch(() => undefined);
 
   await emit(PET_SETTINGS_EVENT, clamped).catch(() => undefined);
   return clamped;
@@ -257,6 +255,37 @@ export async function setPetVisible(visible: boolean): Promise<void> {
 export async function setPetPosition(x: number, y: number): Promise<void> {
   if (!isTauriRuntime()) return;
   await invoke<void>("pet_set_position", { x, y });
+}
+
+export interface PetDragResult {
+  x: number;
+  y: number;
+  workArea: WorkArea;
+}
+
+export async function dragPetToCursor(
+  grabOffsetX: number,
+  grabOffsetY: number,
+): Promise<PetDragResult | null> {
+  if (!isTauriRuntime()) return null;
+  const res = await invoke<{
+    x: number;
+    y: number;
+    workArea: WorkArea & { scaleFactor?: number };
+  }>("pet_drag_to_cursor", {
+    grabOffsetX,
+    grabOffsetY,
+  });
+  return {
+    x: res.x,
+    y: res.y,
+    workArea: {
+      x: res.workArea.x,
+      y: res.workArea.y,
+      width: res.workArea.width,
+      height: res.workArea.height,
+    },
+  };
 }
 
 export async function getPetWorkArea(): Promise<WorkArea> {

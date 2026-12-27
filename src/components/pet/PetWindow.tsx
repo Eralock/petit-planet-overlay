@@ -21,6 +21,7 @@ import { PetSprite } from "./PetSprite";
 import {
   computeEffectiveHunger,
   createDefaultPetCare,
+  dragPetToCursor,
   feedPetManual,
   getPetWorkArea,
   isTauriRuntime,
@@ -383,7 +384,10 @@ function DesktopPetRuntime() {
     startScreenY: number;
     startPetX: number;
     startPetY: number;
+    grabOffsetX: number;
+    grabOffsetY: number;
     lastScreenX: number;
+    inFlight: boolean;
   }>({
     active: false,
     moved: false,
@@ -391,7 +395,10 @@ function DesktopPetRuntime() {
     startScreenY: 0,
     startPetX: 0,
     startPetY: 0,
+    grabOffsetX: PET_WINDOW_SIZE / 2,
+    grabOffsetY: PET_WINDOW_SIZE / 2,
     lastScreenX: 0,
+    inFlight: false,
   });
 
   const syncVisualFromMotion = useCallback((m: PetMotion) => {
@@ -628,28 +635,62 @@ function DesktopPetRuntime() {
         const stepDx = e.screenX - drag.lastScreenX;
         drag.lastScreenX = e.screenX;
 
-        const area = workAreaRef.current;
-        const maxX = Math.max(area.x, area.x + area.width - PET_WINDOW_SIZE);
-        const maxY = Math.max(area.y, area.y + area.height - PET_WINDOW_SIZE);
-        const targetX = Math.min(
-          maxX,
-          Math.max(area.x, drag.startPetX + dxTotal),
-        );
-        const targetY = Math.min(
-          maxY,
-          Math.max(area.y, drag.startPetY + dyTotal),
-        );
+        if (isTauriRuntime()) {
+          const next = triggerPetAction(
+            motionRef.current,
+            "drag-start",
+            workAreaRef.current,
+            PET_WINDOW_SIZE,
+            stepDx,
+          );
+          motionRef.current = next;
+          syncVisualFromMotion(next);
 
-        const next = triggerPetAction(
-          { ...motionRef.current, x: targetX, y: targetY },
-          "drag-start",
-          area,
-          PET_WINDOW_SIZE,
-          stepDx,
-        );
-        motionRef.current = next;
-        syncVisualFromMotion(next);
-        pushPositionIfChanged(targetX, targetY);
+          if (!drag.inFlight) {
+            drag.inFlight = true;
+            void dragPetToCursor(drag.grabOffsetX, drag.grabOffsetY)
+              .then((res) => {
+                if (!res) return;
+                workAreaRef.current = res.workArea;
+                motionRef.current = {
+                  ...motionRef.current,
+                  x: res.x,
+                  y: res.y,
+                };
+                lastSentPosRef.current = {
+                  x: Math.round(res.x),
+                  y: Math.round(res.y),
+                };
+              })
+              .catch(() => undefined)
+              .finally(() => {
+                dragRef.current.inFlight = false;
+              });
+          }
+        } else {
+          const area = workAreaRef.current;
+          const maxX = Math.max(area.x, area.x + area.width - PET_WINDOW_SIZE);
+          const maxY = Math.max(area.y, area.y + area.height - PET_WINDOW_SIZE);
+          const targetX = Math.min(
+            maxX,
+            Math.max(area.x, drag.startPetX + dxTotal),
+          );
+          const targetY = Math.min(
+            maxY,
+            Math.max(area.y, drag.startPetY + dyTotal),
+          );
+
+          const next = triggerPetAction(
+            { ...motionRef.current, x: targetX, y: targetY },
+            "drag-start",
+            area,
+            PET_WINDOW_SIZE,
+            stepDx,
+          );
+          motionRef.current = next;
+          syncVisualFromMotion(next);
+          pushPositionIfChanged(targetX, targetY);
+        }
       }
     };
 
@@ -669,6 +710,13 @@ function DesktopPetRuntime() {
         );
         motionRef.current = next;
         syncVisualFromMotion(next);
+        if (isTauriRuntime()) {
+          void getPetWorkArea()
+            .then((area) => {
+              workAreaRef.current = area;
+            })
+            .catch(() => undefined);
+        }
       } else {
         // Click = caresse (happy ^w^ + sparkles) + easter egg au 10e clic
         clickCountRef.current += 1;
@@ -719,7 +767,10 @@ function DesktopPetRuntime() {
       startScreenY: e.screenY,
       startPetX: motionRef.current.x,
       startPetY: motionRef.current.y,
+      grabOffsetX: e.clientX,
+      grabOffsetY: e.clientY,
       lastScreenX: e.screenX,
+      inFlight: false,
     };
   };
 

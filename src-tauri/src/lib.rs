@@ -528,16 +528,178 @@ fn pet_get_work_area(app: tauri::AppHandle) -> Result<WorkAreaInfo, String> {
     }
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PetDragResult {
+    x: f64,
+    y: f64,
+    work_area: WorkAreaInfo,
+}
+
+#[cfg(target_os = "windows")]
+fn get_cursor_physical_pos() -> Option<(i32, i32)> {
+    #[repr(C)]
+    struct WinPoint {
+        x: i32,
+        y: i32,
+    }
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetCursorPos(lp_point: *mut WinPoint) -> i32;
+    }
+    let mut pt = WinPoint { x: 0, y: 0 };
+    if unsafe { GetCursorPos(&raw mut pt) != 0 } {
+        Some((pt.x, pt.y))
+    } else {
+        None
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn get_cursor_physical_pos() -> Option<(i32, i32)> {
+    None
+}
+
+#[cfg(target_os = "windows")]
+fn refresh_layered_topmost_window(window: &tauri::WebviewWindow) {
+    if let Ok(hwnd) = window.hwnd() {
+        #[link(name = "user32")]
+        unsafe extern "system" {
+            fn SetWindowPos(
+                hwnd: *mut core::ffi::c_void,
+                hwnd_insert_after: *mut core::ffi::c_void,
+                x: i32,
+                y: i32,
+                cx: i32,
+                cy: i32,
+                flags: u32,
+            ) -> i32;
+            fn ShowWindow(hwnd: *mut core::ffi::c_void, cmd_show: i32) -> i32;
+            fn UpdateWindow(hwnd: *mut core::ffi::c_void) -> i32;
+        }
+        const HWND_TOPMOST: isize = -1;
+        const SW_SHOWNOACTIVATE: i32 = 4;
+        const SWP_NOSIZE: u32 = 0x0001;
+        const SWP_NOMOVE: u32 = 0x0002;
+        const SWP_NOACTIVATE: u32 = 0x0010;
+        const SWP_FRAMECHANGED: u32 = 0x0020;
+        const SWP_SHOWWINDOW: u32 = 0x0040;
+        const SWP_NOOWNERZORDER: u32 = 0x0200;
+        unsafe {
+            let _ = ShowWindow(hwnd.0, SW_SHOWNOACTIVATE);
+            let _ = SetWindowPos(
+                hwnd.0,
+                HWND_TOPMOST as *mut core::ffi::c_void,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE
+                    | SWP_NOSIZE
+                    | SWP_NOACTIVATE
+                    | SWP_NOOWNERZORDER
+                    | SWP_FRAMECHANGED
+                    | SWP_SHOWWINDOW,
+            );
+            let _ = UpdateWindow(hwnd.0);
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn refresh_layered_topmost_window(window: &tauri::WebviewWindow) {
+    let _ = window.show();
+    let _ = window.set_always_on_top(true);
+}
+
+#[tauri::command]
+fn pet_drag_to_cursor(
+    app: tauri::AppHandle,
+    grab_offset_x: f64,
+    grab_offset_y: f64,
+) -> Result<PetDragResult, String> {
+    let window = app
+        .get_webview_window("pet")
+        .ok_or_else(|| "pet window not found".to_string())?;
+
+    let (cx, cy) = get_cursor_physical_pos()
+        .ok_or_else(|| "Unable to read cursor position".to_string())?;
+
+    let monitors = window.available_monitors().unwrap_or_default();
+    let target_monitor = monitors
+        .into_iter()
+        .find(|m| {
+            let pos = m.position();
+            let size = m.size();
+            cx >= pos.x
+                && cx < pos.x + (size.width as i32)
+                && cy >= pos.y
+                && cy < pos.y + (size.height as i32)
+        })
+        .or_else(|| window.current_monitor().ok().flatten())
+        .or_else(|| window.primary_monitor().ok().flatten());
+
+    let Some(monitor) = target_monitor else {
+        return Err("No monitor available".to_string());
+    };
+
+    let scale = monitor.scale_factor().max(1.0);
+    let full_pos = monitor.position();
+    let full_size = monitor.size();
+    let mx = full_pos.x;
+    let my = full_pos.y;
+    let mw = full_size.width as i32;
+    let mh = full_size.height as i32;
+
+    let pet_phys = (180.0 * scale).round() as i32;
+    let off_x = grab_offset_x.clamp(0.0, 180.0);
+    let off_y = grab_offset_y.clamp(0.0, 180.0);
+    let raw_x = cx - (off_x * scale).round() as i32;
+    let raw_y = cy - (off_y * scale).round() as i32;
+
+    let max_x = (mx + mw - pet_phys).max(mx);
+    let max_y = (my + mh - pet_phys).max(my);
+    let clamped_x = raw_x.clamp(mx, max_x);
+    let clamped_y = raw_y.clamp(my, max_y);
+
+    set_window_pos_no_activate(&window, clamped_x, clamped_y)?;
+
+    let (wx, wy, ww, wh) = if is_fullscreen_app_on_monitor(mx, my, mw, mh) {
+        (mx, my, mw, mh)
+    } else {
+        let area = monitor.work_area();
+        (
+            area.position.x,
+            area.position.y,
+            area.size.width as i32,
+            area.size.height as i32,
+        )
+    };
+
+    Ok(PetDragResult {
+        x: (clamped_x as f64) / scale,
+        y: (clamped_y as f64) / scale,
+        work_area: WorkAreaInfo {
+            x: (wx as f64) / scale,
+            y: (wy as f64) / scale,
+            width: (ww as f64) / scale,
+            height: (wh as f64) / scale,
+            scale_factor: scale,
+        },
+    })
+}
+
 #[tauri::command]
 fn pet_set_click_through(app: tauri::AppHandle, enabled: bool) -> Result<(), String> {
     let window = app
         .get_webview_window("pet")
         .ok_or_else(|| "pet window not found".to_string())?;
+    let was_visible = window.is_visible().unwrap_or(false);
     window
         .set_ignore_cursor_events(enabled)
         .map_err(|e| e.to_string())?;
-    if window.is_visible().unwrap_or(false) {
-        ensure_window_topmost_no_activate(&window);
+    if was_visible {
+        refresh_layered_topmost_window(&window);
     }
     Ok(())
 }
@@ -621,6 +783,7 @@ pub fn run() {
             open_external_url,
             pet_set_visible,
             pet_set_position,
+            pet_drag_to_cursor,
             pet_get_work_area,
             pet_set_click_through,
             pet_set_easter_egg_fullscreen,
