@@ -9,6 +9,7 @@ interface PetSpriteProps {
   scale?: number;
   dragTiltDeg?: number;
   eatBubbleText?: string | null;
+  headOnly?: boolean;
   className?: string;
 }
 
@@ -443,6 +444,7 @@ export function PetSprite({
   scale = 1,
   dragTiltDeg = 0,
   eatBubbleText,
+  headOnly = false,
   className = "",
 }: PetSpriteProps) {
   const isSit = state === "sit";
@@ -481,7 +483,41 @@ export function PetSprite({
       data-pet-expression={expression}
     >
       <div className="pet-facing" style={facingStyle}>
-        {isSit ? (
+        {headOnly ? (
+          <>
+            <img
+              src="/pet/particles.png"
+              alt=""
+              draggable={false}
+              className="pet-layer pet-particles-layer"
+            />
+            <div className="pet-head-rig">
+              <img
+                src="/pet/pigtail-left.png"
+                alt=""
+                draggable={false}
+                className="pet-layer pet-pigtail-left"
+              />
+              <img
+                src="/pet/pigtail-right.png"
+                alt=""
+                draggable={false}
+                className="pet-layer pet-pigtail-right"
+              />
+              <img
+                src="/pet/head.png"
+                alt="Compagnon Petit Planet"
+                draggable={false}
+                className="pet-layer"
+              />
+              <FaceExpressionSvg
+                expression={expression}
+                showSparkles={isHappy}
+                isRunning={false}
+              />
+            </div>
+          </>
+        ) : isSit ? (
           <>
             <img
               src="/pet/particles.png"

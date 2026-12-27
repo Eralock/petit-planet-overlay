@@ -284,6 +284,21 @@ export async function setPetClickThrough(enabled: boolean): Promise<void> {
   await invoke<void>("pet_set_click_through", { enabled });
 }
 
+export async function setPetEasterEggFullscreen(
+  active: boolean,
+  restoreX: number,
+  restoreY: number,
+  restoreClickThrough: boolean,
+): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await invoke<void>("pet_set_easter_egg_fullscreen", {
+    active,
+    restoreX,
+    restoreY,
+    restoreClickThrough,
+  });
+}
+
 async function loadRawPetCare(nowMs: number = Date.now()): Promise<PetCareState> {
   if (!isTauriRuntime()) {
     try {

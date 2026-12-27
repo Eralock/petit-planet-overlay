@@ -115,6 +115,134 @@ fn show_window_no_activate(window: &tauri::WebviewWindow) -> Result<(), String> 
     Ok(())
 }
 
+#[cfg(target_os = "windows")]
+fn is_fullscreen_app_on_monitor(mx: i32, my: i32, mw: i32, mh: i32) -> bool {
+    #[repr(C)]
+    struct WinRect {
+        left: i32,
+        top: i32,
+        right: i32,
+        bottom: i32,
+    }
+
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetTopWindow(hwnd: *mut core::ffi::c_void) -> *mut core::ffi::c_void;
+        fn GetWindow(hwnd: *mut core::ffi::c_void, cmd: u32) -> *mut core::ffi::c_void;
+        fn IsWindowVisible(hwnd: *mut core::ffi::c_void) -> i32;
+        fn IsIconic(hwnd: *mut core::ffi::c_void) -> i32;
+        fn GetWindowRect(hwnd: *mut core::ffi::c_void, rect: *mut WinRect) -> i32;
+        fn GetWindowThreadProcessId(hwnd: *mut core::ffi::c_void, pid: *mut u32) -> u32;
+        fn GetClassNameW(hwnd: *mut core::ffi::c_void, buf: *mut u16, max_count: i32) -> i32;
+        fn GetWindowLongW(hwnd: *mut core::ffi::c_void, index: i32) -> i32;
+    }
+
+    #[link(name = "dwmapi")]
+    unsafe extern "system" {
+        fn DwmGetWindowAttribute(
+            hwnd: *mut core::ffi::c_void,
+            dw_attribute: u32,
+            pv_attribute: *mut core::ffi::c_void,
+            cb_attribute: u32,
+        ) -> i32;
+    }
+
+    const GW_HWNDNEXT: u32 = 2;
+    const GWL_EXSTYLE: i32 = -20;
+    const WS_EX_TOOLWINDOW: i32 = 0x00000080;
+    const DWMWA_CLOAKED: u32 = 14;
+
+    let self_pid = std::process::id();
+    let mut cur = unsafe { GetTopWindow(core::ptr::null_mut()) };
+    let mut visited = 0_u32;
+
+    while !cur.is_null() && visited < 64 {
+        visited += 1;
+        let hwnd = cur;
+        cur = unsafe { GetWindow(hwnd, GW_HWNDNEXT) };
+
+        if unsafe { IsWindowVisible(hwnd) == 0 || IsIconic(hwnd) != 0 } {
+            continue;
+        }
+
+        let mut pid: u32 = 0;
+        unsafe {
+            let _ = GetWindowThreadProcessId(hwnd, &raw mut pid);
+        }
+        if pid == self_pid {
+            continue;
+        }
+
+        let mut cloaked: u32 = 0;
+        let hr = unsafe {
+            DwmGetWindowAttribute(
+                hwnd,
+                DWMWA_CLOAKED,
+                (&raw mut cloaked).cast(),
+                core::mem::size_of::<u32>() as u32,
+            )
+        };
+        if hr == 0 && cloaked != 0 {
+            continue;
+        }
+
+        let ex_style = unsafe { GetWindowLongW(hwnd, GWL_EXSTYLE) };
+        if (ex_style & WS_EX_TOOLWINDOW) != 0 {
+            continue;
+        }
+
+        let mut class_buf = [0_u16; 64];
+        let class_len = unsafe { GetClassNameW(hwnd, class_buf.as_mut_ptr(), class_buf.len() as i32) };
+        if class_len > 0 {
+            let class_name = String::from_utf16_lossy(&class_buf[..class_len as usize]);
+            if matches!(
+                class_name.as_str(),
+                "Progman"
+                    | "WorkerW"
+                    | "Shell_TrayWnd"
+                    | "Shell_SecondaryTrayWnd"
+                    | "Windows.UI.Core.CoreWindow"
+            ) {
+                continue;
+            }
+        }
+
+        let mut rect = WinRect {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
+        if unsafe { GetWindowRect(hwnd, &raw mut rect) == 0 } {
+            continue;
+        }
+
+        let w = rect.right - rect.left;
+        let h = rect.bottom - rect.top;
+        if w < 200 || h < 200 {
+            continue;
+        }
+
+        let center_x = rect.left + w / 2;
+        let center_y = rect.top + h / 2;
+        if center_x < mx || center_x >= mx + mw || center_y < my || center_y >= my + mh {
+            continue;
+        }
+
+        return rect.left <= mx + 4
+            && rect.top <= my + 4
+            && rect.right >= mx + mw - 4
+            && rect.bottom >= my + mh - 4;
+    }
+
+    false
+}
+
+#[cfg(not(target_os = "windows"))]
+fn is_fullscreen_app_on_monitor(_mx: i32, _my: i32, _mw: i32, _mh: i32) -> bool {
+    false
+}
+
 fn pet_monitor_work_area(window: &tauri::WebviewWindow) -> Option<(i32, i32, i32, i32, f64)> {
     let monitor = window
         .current_monitor()
@@ -122,6 +250,17 @@ fn pet_monitor_work_area(window: &tauri::WebviewWindow) -> Option<(i32, i32, i32
         .flatten()
         .or_else(|| window.primary_monitor().ok().flatten())?;
     let scale = monitor.scale_factor().max(1.0);
+    let full_pos = monitor.position();
+    let full_size = monitor.size();
+    let mx = full_pos.x;
+    let my = full_pos.y;
+    let mw = full_size.width as i32;
+    let mh = full_size.height as i32;
+
+    if is_fullscreen_app_on_monitor(mx, my, mw, mh) {
+        return Some((mx, my, mw, mh, scale));
+    }
+
     let area = monitor.work_area();
     Some((
         area.position.x,
@@ -353,6 +492,77 @@ fn pet_set_click_through(app: tauri::AppHandle, enabled: bool) -> Result<(), Str
         .map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn pet_set_easter_egg_fullscreen(
+    app: tauri::AppHandle,
+    active: bool,
+    restore_x: f64,
+    restore_y: f64,
+    restore_click_through: bool,
+) -> Result<(), String> {
+    let window = app
+        .get_webview_window("pet")
+        .ok_or_else(|| "pet window not found".to_string())?;
+
+    let monitor = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten());
+
+    if active {
+        let _ = window.set_ignore_cursor_events(true);
+        if let Some(monitor) = monitor {
+            let pos = monitor.position();
+            let size = monitor.size();
+            window
+                .set_size(tauri::PhysicalSize::new(size.width, size.height))
+                .map_err(|e| e.to_string())?;
+            set_window_pos_no_activate(&window, pos.x, pos.y)?;
+        } else {
+            window
+                .set_size(tauri::LogicalSize::new(1920.0, 1080.0))
+                .map_err(|e| e.to_string())?;
+            set_window_pos_no_activate(&window, 0, 0)?;
+        }
+        show_window_no_activate(&window)?;
+    } else {
+        let scale = monitor
+            .as_ref()
+            .map(|m| m.scale_factor().max(1.0))
+            .unwrap_or(1.0);
+        let pet_phys = (180.0 * scale).round() as u32;
+        window
+            .set_size(tauri::PhysicalSize::new(pet_phys, pet_phys))
+            .map_err(|e| e.to_string())?;
+
+        let (clamped_x, clamped_y) =
+            if let Some((wx, wy, ww, wh, s)) = pet_monitor_work_area(&window) {
+                let win_size = pet_phys as i32;
+                let max_x = (wx + ww - win_size).max(wx);
+                let max_y = (wy + wh - win_size).max(wy);
+                let px = if restore_x.is_finite() {
+                    (restore_x * s).round() as i32
+                } else {
+                    wx
+                };
+                let py = if restore_y.is_finite() {
+                    (restore_y * s).round() as i32
+                } else {
+                    wy
+                };
+                (px.clamp(wx, max_x), py.clamp(wy, max_y))
+            } else {
+                (restore_x.round() as i32, restore_y.round() as i32)
+            };
+
+        set_window_pos_no_activate(&window, clamped_x, clamped_y)?;
+        let _ = window.set_ignore_cursor_events(restore_click_through);
+    }
+
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -363,6 +573,7 @@ pub fn run() {
             pet_set_position,
             pet_get_work_area,
             pet_set_click_through,
+            pet_set_easter_egg_fullscreen,
             images::fetch_image_cached,
             db::commands::search_all,
             db::commands::upsert_entry,

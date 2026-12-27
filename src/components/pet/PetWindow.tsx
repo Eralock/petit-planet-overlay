@@ -30,9 +30,14 @@ import {
   onPetFed,
   onPetSettingsChanged,
   savePetSettings,
+  setPetEasterEggFullscreen,
   setPetPosition,
   type PetCareState,
 } from "../../services/pet";
+
+const EASTER_EGG_CLICKS = 10;
+const EASTER_EGG_RESET_MS = 2500;
+const EASTER_EGG_DURATION_MS = 3000;
 
 const PREVIEW_STATES: ReadonlyArray<{
   state: PetState;
@@ -71,6 +76,21 @@ function PetPreviewShowcase() {
     PetMotion["expression"] | null
   >(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [easterEggActive, setEasterEggActive] = useState(false);
+  const previewClickCountRef = useRef(0);
+  const previewResetTimerRef = useRef<number | null>(null);
+  const previewEggTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewResetTimerRef.current !== null) {
+        window.clearTimeout(previewResetTimerRef.current);
+      }
+      if (previewEggTimerRef.current !== null) {
+        window.clearTimeout(previewEggTimerRef.current);
+      }
+    };
+  }, []);
 
   const effectiveExpression: PetMotion["expression"] =
     expressionOverride ??
@@ -86,6 +106,26 @@ function PetPreviewShowcase() {
 
   const handlePetClick = () => {
     setMenuOpen(false);
+    if (easterEggActive) return;
+
+    previewClickCountRef.current += 1;
+    if (previewResetTimerRef.current !== null) {
+      window.clearTimeout(previewResetTimerRef.current);
+    }
+
+    if (previewClickCountRef.current >= EASTER_EGG_CLICKS) {
+      previewClickCountRef.current = 0;
+      setEasterEggActive(true);
+      previewEggTimerRef.current = window.setTimeout(() => {
+        setEasterEggActive(false);
+      }, EASTER_EGG_DURATION_MS);
+      return;
+    }
+
+    previewResetTimerRef.current = window.setTimeout(() => {
+      previewClickCountRef.current = 0;
+    }, EASTER_EGG_RESET_MS);
+
     setActiveState("happy");
     setExpressionOverride("happy");
     window.setTimeout(() => {
@@ -265,6 +305,21 @@ function PetPreviewShowcase() {
           </div>
         </section>
       </div>
+      {easterEggActive && (
+        <div className="pet-easter-egg-overlay" aria-hidden="true">
+          <div className="pet-easter-egg-wrap">
+            <div className="pet-easter-egg-head-frame">
+              <PetSprite
+                state="happy"
+                expression="happy"
+                facing={facing}
+                scale={1}
+                headOnly
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -287,6 +342,12 @@ function DesktopPetRuntime() {
   const [care, setCare] = useState<PetCareState>(() => createDefaultPetCare());
   const [eatBubbleText, setEatBubbleText] = useState<string>("Miam !");
   const [menu, setMenu] = useState<ContextMenuState>({ open: false });
+  const [easterEggActive, setEasterEggActive] = useState(false);
+  const easterEggActiveRef = useRef(false);
+  const clickCountRef = useRef(0);
+  const clickResetTimerRef = useRef<number | null>(null);
+  const easterEggTimerRef = useRef<number | null>(null);
+  const easterEggRestorePosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const [renderState, setRenderState] = useState<{
     state: PetState;
     expression: PetMotion["expression"];
@@ -429,7 +490,7 @@ function DesktopPetRuntime() {
         })
         .catch(() => undefined);
     };
-    const areaTimer = window.setInterval(refreshWorkArea, 8000);
+    const areaTimer = window.setInterval(refreshWorkArea, 1000);
 
     return () => {
       cancelled = true;
@@ -449,7 +510,7 @@ function DesktopPetRuntime() {
       const dtMs = now - lastTs;
       lastTs = now;
 
-      if (settingsRef.current.enabled) {
+      if (settingsRef.current.enabled && !easterEggActiveRef.current) {
         const effectiveHunger = computeEffectiveHunger(careRef.current);
         const next = stepPetMotion(
           motionRef.current,
@@ -488,6 +549,67 @@ function DesktopPetRuntime() {
       window.removeEventListener("blur", close);
     };
   }, [menu.open]);
+
+  const triggerEasterEgg = useCallback(() => {
+    if (easterEggActiveRef.current) return;
+
+    easterEggActiveRef.current = true;
+    setEasterEggActive(true);
+    setMenu({ open: false });
+
+    const restorePos = {
+      x: motionRef.current.x,
+      y: motionRef.current.y,
+    };
+    easterEggRestorePosRef.current = restorePos;
+
+    void setPetEasterEggFullscreen(
+      true,
+      restorePos.x,
+      restorePos.y,
+      settingsRef.current.clickThrough,
+    ).catch(() => undefined);
+
+    if (easterEggTimerRef.current !== null) {
+      window.clearTimeout(easterEggTimerRef.current);
+    }
+
+    easterEggTimerRef.current = window.setTimeout(() => {
+      easterEggTimerRef.current = null;
+      easterEggActiveRef.current = false;
+      setEasterEggActive(false);
+
+      const pos = easterEggRestorePosRef.current;
+      lastSentPosRef.current = { x: -9999, y: -9999 };
+      void setPetEasterEggFullscreen(
+        false,
+        pos.x,
+        pos.y,
+        settingsRef.current.clickThrough,
+      ).catch(() => undefined);
+    }, EASTER_EGG_DURATION_MS);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (clickResetTimerRef.current !== null) {
+        window.clearTimeout(clickResetTimerRef.current);
+      }
+      if (easterEggTimerRef.current !== null) {
+        window.clearTimeout(easterEggTimerRef.current);
+      }
+      if (easterEggActiveRef.current) {
+        easterEggActiveRef.current = false;
+        const pos = easterEggRestorePosRef.current;
+        void setPetEasterEggFullscreen(
+          false,
+          pos.x,
+          pos.y,
+          settingsRef.current.clickThrough,
+        ).catch(() => undefined);
+      }
+    };
+  }, []);
 
   // Pointer drag + click-to-pet
   useEffect(() => {
@@ -548,7 +670,23 @@ function DesktopPetRuntime() {
         motionRef.current = next;
         syncVisualFromMotion(next);
       } else {
-        // Click = caresse (happy ^w^ + sparkles)
+        // Click = caresse (happy ^w^ + sparkles) + easter egg au 10e clic
+        clickCountRef.current += 1;
+        if (clickResetTimerRef.current !== null) {
+          window.clearTimeout(clickResetTimerRef.current);
+        }
+
+        if (clickCountRef.current >= EASTER_EGG_CLICKS) {
+          clickCountRef.current = 0;
+          triggerEasterEgg();
+          return;
+        }
+
+        clickResetTimerRef.current = window.setTimeout(() => {
+          clickCountRef.current = 0;
+          clickResetTimerRef.current = null;
+        }, EASTER_EGG_RESET_MS);
+
         const next = triggerPetAction(
           motionRef.current,
           "pet",
@@ -566,10 +704,10 @@ function DesktopPetRuntime() {
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onMouseUp);
     };
-  }, [pushPositionIfChanged, syncVisualFromMotion]);
+  }, [pushPositionIfChanged, syncVisualFromMotion, triggerEasterEgg]);
 
   const handleMouseDown = (e: ReactMouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || easterEggActiveRef.current) return;
     if (menu.open) {
       setMenu({ open: false });
       return;
@@ -640,19 +778,35 @@ function DesktopPetRuntime() {
       onMouseDown={handleMouseDown}
       onContextMenu={handleContextMenu}
     >
-      <div
-        className={`h-full w-full ${renderState.state === "drag" ? "cursor-grabbing" : "cursor-grab"}`}
-        title="Clic : caresse · Glisser : déplacer · Clic droit : menu"
-      >
-        <PetSprite
-          state={renderState.state}
-          expression={renderState.expression}
-          facing={renderState.facing}
-          scale={visualScale}
-          dragTiltDeg={renderState.dragTiltDeg}
-          eatBubbleText={eatBubbleText}
-        />
-      </div>
+      {easterEggActive ? (
+        <div className="pet-easter-egg-overlay" aria-hidden="true">
+          <div className="pet-easter-egg-wrap">
+            <div className="pet-easter-egg-head-frame">
+              <PetSprite
+                state="happy"
+                expression="happy"
+                facing={renderState.facing}
+                scale={1}
+                headOnly
+              />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div
+          className={`h-full w-full ${renderState.state === "drag" ? "cursor-grabbing" : "cursor-grab"}`}
+          title="Clic : caresse · Glisser : déplacer · Clic droit : menu"
+        >
+          <PetSprite
+            state={renderState.state}
+            expression={renderState.expression}
+            facing={renderState.facing}
+            scale={visualScale}
+            dragTiltDeg={renderState.dragTiltDeg}
+            eatBubbleText={eatBubbleText}
+          />
+        </div>
+      )}
 
       {menu.open && (
         <div
