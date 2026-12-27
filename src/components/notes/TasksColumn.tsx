@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { dbClient } from "../../db/client";
 import type { Task } from "../../db/types";
+import { rewardPetForTask } from "../../services/pet";
 
 const CATEGORIES = [
   "Quotidien",
@@ -43,6 +44,11 @@ export function TasksColumn() {
   const [newIsDaily, setNewIsDaily] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [petToast, setPetToast] = useState<{
+    message: string;
+    highlight?: boolean;
+  } | null>(null);
+  const petToastTimerRef = useRef<number | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -262,8 +268,28 @@ export function TasksColumn() {
     void commitReorder(taskId, activeTasks[targetIdx].id);
   };
 
+  useEffect(() => {
+    return () => {
+      if (petToastTimerRef.current !== null) {
+        window.clearTimeout(petToastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showPetToast = (message: string, highlight = false) => {
+    setPetToast({ message, highlight });
+    if (petToastTimerRef.current !== null) {
+      window.clearTimeout(petToastTimerRef.current);
+    }
+    petToastTimerRef.current = window.setTimeout(() => {
+      setPetToast(null);
+      petToastTimerRef.current = null;
+    }, 2500);
+  };
+
   const handleToggleDone = async (task: Task) => {
     const prevTasks = tasks;
+    const markingDone = !task.isDone;
     setTasks((curr) =>
       curr.map((t) => (t.id === task.id ? { ...t, isDone: !t.isDone } : t)),
     );
@@ -271,6 +297,22 @@ export function TasksColumn() {
 
     try {
       await dbClient.toggleTaskDone(task.id);
+      if (markingDone) {
+        const reward = await rewardPetForTask(task.id, task.title).catch(
+          () => null,
+        );
+        if (reward?.rewarded) {
+          if (reward.fed) {
+            const lvlSuffix = reward.leveledUp ? ` · Niveau ${reward.level} !` : "";
+            showPetToast(
+              `Compagnon nourri ! (+25 satiété)${lvlSuffix}`,
+              reward.leveledUp,
+            );
+          } else if (reward.treatsAdded > 0) {
+            showPetToast(`+${reward.treatsAdded} gland en stock`);
+          }
+        }
+      }
     } catch (err) {
       setTasks(prevTasks);
       setError(err instanceof Error ? err.message : String(err));
@@ -351,6 +393,19 @@ export function TasksColumn() {
         <span className="text-xs font-semibold uppercase tracking-wider text-parchment-soft">
           Tâches ({doneCount}/{filteredTasks.length})
         </span>
+        {petToast && (
+          <span
+            role="status"
+            aria-live="polite"
+            className={`truncate rounded-full border px-2 py-0.5 text-[10px] font-medium transition-opacity ${
+              petToast.highlight
+                ? "border-[#E3C178]/70 bg-[#E3C178]/20 text-[#FCE7B2]"
+                : "border-bamboo/55 bg-bamboo/15 text-bamboo"
+            }`}
+          >
+            {petToast.message}
+          </span>
+        )}
       </div>
 
       <div className="mb-2 flex flex-wrap gap-1">

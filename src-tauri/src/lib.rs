@@ -4,7 +4,133 @@ mod images;
 mod sync;
 
 use std::sync::Mutex;
+use serde::Serialize;
 use tauri::Manager;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WorkAreaInfo {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    scale_factor: f64,
+}
+
+#[cfg(target_os = "windows")]
+fn apply_windows_dwm(window: &tauri::WebviewWindow) {
+    if let Ok(hwnd) = window.hwnd() {
+        #[link(name = "dwmapi")]
+        unsafe extern "system" {
+            fn DwmSetWindowAttribute(
+                hwnd: *mut core::ffi::c_void,
+                dw_attribute: u32,
+                pv_attribute: *const core::ffi::c_void,
+                cb_attribute: u32,
+            ) -> i32;
+        }
+        const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
+        const DWMWCP_DONOTROUND: u32 = 1;
+        const DWMWA_BORDER_COLOR: u32 = 34;
+        const DWMWA_COLOR_NONE: u32 = 0xFFFFFFFE;
+
+        let hwnd_ptr = hwnd.0;
+        let corner_pref: u32 = DWMWCP_DONOTROUND;
+        let border_color: u32 = DWMWA_COLOR_NONE;
+        unsafe {
+            let _ = DwmSetWindowAttribute(
+                hwnd_ptr,
+                DWMWA_WINDOW_CORNER_PREFERENCE,
+                (&raw const corner_pref).cast(),
+                core::mem::size_of::<u32>() as u32,
+            );
+            let _ = DwmSetWindowAttribute(
+                hwnd_ptr,
+                DWMWA_BORDER_COLOR,
+                (&raw const border_color).cast(),
+                core::mem::size_of::<u32>() as u32,
+            );
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn set_window_pos_no_activate(window: &tauri::WebviewWindow, x: i32, y: i32) -> Result<(), String> {
+    let hwnd = window.hwnd().map_err(|e| e.to_string())?;
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn SetWindowPos(
+            hwnd: *mut core::ffi::c_void,
+            hwnd_insert_after: *mut core::ffi::c_void,
+            x: i32,
+            y: i32,
+            cx: i32,
+            cy: i32,
+            flags: u32,
+        ) -> i32;
+    }
+    const SWP_NOSIZE: u32 = 0x0001;
+    const SWP_NOZORDER: u32 = 0x0004;
+    const SWP_NOACTIVATE: u32 = 0x0010;
+    unsafe {
+        let _ = SetWindowPos(
+            hwnd.0,
+            core::ptr::null_mut(),
+            x,
+            y,
+            0,
+            0,
+            SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+        );
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "windows"))]
+fn set_window_pos_no_activate(window: &tauri::WebviewWindow, x: i32, y: i32) -> Result<(), String> {
+    window
+        .set_position(tauri::PhysicalPosition::new(x, y))
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(target_os = "windows")]
+fn show_window_no_activate(window: &tauri::WebviewWindow) -> Result<(), String> {
+    let hwnd = window.hwnd().map_err(|e| e.to_string())?;
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn ShowWindow(hwnd: *mut core::ffi::c_void, cmd_show: i32) -> i32;
+    }
+    const SW_SHOWNOACTIVATE: i32 = 4;
+    unsafe {
+        let _ = ShowWindow(hwnd.0, SW_SHOWNOACTIVATE);
+    }
+    let _ = window.set_always_on_top(true);
+    Ok(())
+}
+
+#[cfg(not(target_os = "windows"))]
+fn show_window_no_activate(window: &tauri::WebviewWindow) -> Result<(), String> {
+    window.show().map_err(|e| e.to_string())?;
+    let _ = window.set_always_on_top(true);
+    Ok(())
+}
+
+fn pet_monitor_work_area(window: &tauri::WebviewWindow) -> Option<(i32, i32, i32, i32, f64)> {
+    let monitor = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten())?;
+    let scale = monitor.scale_factor().max(1.0);
+    let area = monitor.work_area();
+    Some((
+        area.position.x,
+        area.position.y,
+        area.size.width as i32,
+        area.size.height as i32,
+        scale,
+    ))
+}
 
 fn clamp_logical_size(
     window: &tauri::WebviewWindow,
@@ -151,12 +277,92 @@ fn open_external_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+fn pet_set_visible(app: tauri::AppHandle, visible: bool) -> Result<(), String> {
+    let window = app
+        .get_webview_window("pet")
+        .ok_or_else(|| "pet window not found".to_string())?;
+    if visible {
+        show_window_no_activate(&window)?;
+    } else {
+        window.hide().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn pet_set_position(app: tauri::AppHandle, x: f64, y: f64) -> Result<(), String> {
+    let window = app
+        .get_webview_window("pet")
+        .ok_or_else(|| "pet window not found".to_string())?;
+    if !x.is_finite() || !y.is_finite() {
+        return Err("Invalid coordinates".to_string());
+    }
+
+    let (clamped_x, clamped_y) = if let Some((wx, wy, ww, wh, scale)) = pet_monitor_work_area(&window) {
+        let size = window.outer_size().unwrap_or(tauri::PhysicalSize::new(
+            (180.0 * scale).round() as u32,
+            (180.0 * scale).round() as u32,
+        ));
+        let win_w = size.width as i32;
+        let win_h = size.height as i32;
+        let max_x = (wx + ww - win_w).max(wx);
+        let max_y = (wy + wh - win_h).max(wy);
+        let px = (x * scale).round() as i32;
+        let py = (y * scale).round() as i32;
+        (px.clamp(wx, max_x), py.clamp(wy, max_y))
+    } else {
+        (x.round() as i32, y.round() as i32)
+    };
+
+    set_window_pos_no_activate(&window, clamped_x, clamped_y)
+}
+
+#[tauri::command]
+fn pet_get_work_area(app: tauri::AppHandle) -> Result<WorkAreaInfo, String> {
+    let window = app
+        .get_webview_window("pet")
+        .or_else(|| app.get_webview_window("main"))
+        .ok_or_else(|| "window not found".to_string())?;
+    if let Some((wx, wy, ww, wh, scale)) = pet_monitor_work_area(&window) {
+        Ok(WorkAreaInfo {
+            x: (wx as f64) / scale,
+            y: (wy as f64) / scale,
+            width: (ww as f64) / scale,
+            height: (wh as f64) / scale,
+            scale_factor: scale,
+        })
+    } else {
+        Ok(WorkAreaInfo {
+            x: 0.0,
+            y: 0.0,
+            width: 1920.0,
+            height: 1040.0,
+            scale_factor: 1.0,
+        })
+    }
+}
+
+#[tauri::command]
+fn pet_set_click_through(app: tauri::AppHandle, enabled: bool) -> Result<(), String> {
+    let window = app
+        .get_webview_window("pet")
+        .ok_or_else(|| "pet window not found".to_string())?;
+    window
+        .set_ignore_cursor_events(enabled)
+        .map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             set_window_mode,
             open_external_url,
+            pet_set_visible,
+            pet_set_position,
+            pet_get_work_area,
+            pet_set_click_through,
             images::fetch_image_cached,
             db::commands::search_all,
             db::commands::upsert_entry,
@@ -187,6 +393,16 @@ pub fn run() {
             let app_data_dir = app.path().app_data_dir()?;
             let db_path = app_data_dir.join("petit_planet.db");
             let conn = db::init_db_at(&db_path).map_err(std::io::Error::other)?;
+            let pet_enabled = db::queries::get_setting(&conn, "pet.enabled")
+                .ok()
+                .flatten()
+                .map(|v| v != "false" && v != "0")
+                .unwrap_or(true);
+            let pet_click_through = db::queries::get_setting(&conn, "pet.click_through")
+                .ok()
+                .flatten()
+                .map(|v| v == "true" || v == "1")
+                .unwrap_or(false);
             app.manage(Mutex::new(conn));
 
             let window = app
@@ -196,37 +412,28 @@ pub fn run() {
             let _ = window.set_size(clamp_logical_size(&window, 820.0, 84.0));
 
             #[cfg(target_os = "windows")]
-            if let Ok(hwnd) = window.hwnd() {
-                #[link(name = "dwmapi")]
-                unsafe extern "system" {
-                    fn DwmSetWindowAttribute(
-                        hwnd: *mut core::ffi::c_void,
-                        dw_attribute: u32,
-                        pv_attribute: *const core::ffi::c_void,
-                        cb_attribute: u32,
-                    ) -> i32;
-                }
-                const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
-                const DWMWCP_DONOTROUND: u32 = 1;
-                const DWMWA_BORDER_COLOR: u32 = 34;
-                const DWMWA_COLOR_NONE: u32 = 0xFFFFFFFE;
+            apply_windows_dwm(&window);
 
-                let hwnd_ptr = hwnd.0;
-                let corner_pref: u32 = DWMWCP_DONOTROUND;
-                let border_color: u32 = DWMWA_COLOR_NONE;
-                unsafe {
-                    let _ = DwmSetWindowAttribute(
-                        hwnd_ptr,
-                        DWMWA_WINDOW_CORNER_PREFERENCE,
-                        (&raw const corner_pref).cast(),
-                        core::mem::size_of::<u32>() as u32,
-                    );
-                    let _ = DwmSetWindowAttribute(
-                        hwnd_ptr,
-                        DWMWA_BORDER_COLOR,
-                        (&raw const border_color).cast(),
-                        core::mem::size_of::<u32>() as u32,
-                    );
+            if let Some(pet_window) = app.get_webview_window("pet") {
+                let _ = pet_window.set_shadow(false);
+                let _ = pet_window.set_focusable(false);
+                let _ = pet_window.set_always_on_top(true);
+                let _ = pet_window.set_skip_taskbar(true);
+                #[cfg(target_os = "windows")]
+                apply_windows_dwm(&pet_window);
+
+                if let Some((wx, wy, ww, wh, scale)) = pet_monitor_work_area(&pet_window) {
+                    let pet_px = (180.0 * scale).round() as i32;
+                    let margin_px = (24.0 * scale).round() as i32;
+                    let init_x = (wx + ww - pet_px - margin_px).max(wx);
+                    let init_y = (wy + wh - pet_px).max(wy);
+                    let _ = set_window_pos_no_activate(&pet_window, init_x, init_y);
+                }
+                let _ = pet_window.set_ignore_cursor_events(pet_click_through);
+                if pet_enabled {
+                    let _ = show_window_no_activate(&pet_window);
+                } else {
+                    let _ = pet_window.hide();
                 }
             }
 
@@ -262,6 +469,15 @@ pub fn run() {
             }
 
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let tauri::WindowEvent::Destroyed = event {
+                    if let Some(pet) = window.app_handle().get_webview_window("pet") {
+                        let _ = pet.close();
+                    }
+                }
+            }
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

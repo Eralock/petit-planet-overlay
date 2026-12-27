@@ -9,6 +9,7 @@ import {
   Database,
   Download,
   ExternalLink,
+  Heart,
   Keyboard,
   Loader2,
   Palette,
@@ -25,9 +26,27 @@ import {
   loadAiSettings,
   type AiSettings,
 } from "../../services/ai";
+import {
+  PET_XP_PER_LEVEL,
+  createDefaultPetCare,
+  feedPetManual,
+  loadPetCare,
+  loadPetSettings,
+  onPetCareChanged,
+  onPetSettingsChanged,
+  savePetCare,
+  savePetSettings,
+  type PetCareState,
+} from "../../services/pet";
+import {
+  DEFAULT_PET_SETTINGS,
+  type PetBehavior,
+  type PetSettings,
+} from "../pet/petStateMachine";
+import { PetSprite } from "../pet/PetSprite";
 import { AiSettingsPanel } from "../ai/AiSettingsPanel";
 
-export type SettingsSection = "appearance" | "ai" | "data" | "updates";
+export type SettingsSection = "appearance" | "pet" | "ai" | "data" | "updates";
 
 interface SettingsModalProps {
   open: boolean;
@@ -46,6 +65,7 @@ const SECTIONS: Array<{
   icon: typeof Palette;
 }> = [
   { id: "appearance", label: "Apparence", icon: Palette },
+  { id: "pet", label: "Compagnon bureau", icon: Heart },
   { id: "ai", label: "Oracle IA", icon: Sparkles },
   { id: "data", label: "Données", icon: Database },
   { id: "updates", label: "Mises à jour", icon: Download },
@@ -74,6 +94,12 @@ export function SettingsModal({
   const [section, setSection] = useState<SettingsSection>(initialSection);
   const [appVersion, setAppVersion] = useState("0.1.0");
   const [aiSettings, setAiSettings] = useState<AiSettings>(DEFAULT_AI_SETTINGS);
+  const [petSettings, setPetSettings] =
+    useState<PetSettings>(DEFAULT_PET_SETTINGS);
+  const [petCare, setPetCare] = useState<PetCareState>(() =>
+    createDefaultPetCare(),
+  );
+  const [feedingPet, setFeedingPet] = useState(false);
   const [updateState, setUpdateState] = useState<UpdateState>({ status: "idle" });
   const [pendingUpdate, setPendingUpdate] = useState<Update | null>(null);
 
@@ -96,6 +122,32 @@ export function SettingsModal({
     void loadAiSettings()
       .then(setAiSettings)
       .catch(() => setAiSettings(DEFAULT_AI_SETTINGS));
+    void loadPetSettings()
+      .then(setPetSettings)
+      .catch(() => setPetSettings(DEFAULT_PET_SETTINGS));
+    void loadPetCare()
+      .then(setPetCare)
+      .catch(() => setPetCare(createDefaultPetCare()));
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    let unlistenSettings: (() => void) | null = null;
+    let unlistenCare: (() => void) | null = null;
+    void onPetSettingsChanged((updated) => {
+      setPetSettings(updated);
+    }).then((fn) => {
+      unlistenSettings = fn;
+    });
+    void onPetCareChanged((updatedCare) => {
+      setPetCare(updatedCare);
+    }).then((fn) => {
+      unlistenCare = fn;
+    });
+    return () => {
+      if (unlistenSettings) unlistenSettings();
+      if (unlistenCare) unlistenCare();
+    };
   }, [open]);
 
   useEffect(() => {
@@ -230,6 +282,35 @@ export function SettingsModal({
     }
   };
 
+  const handleUpdatePetSettings = (patch: Partial<PetSettings>) => {
+    setPetSettings((prev) => {
+      const optimistic = { ...prev, ...patch };
+      void savePetSettings(patch, prev)
+        .then(setPetSettings)
+        .catch(() => undefined);
+      return optimistic;
+    });
+  };
+
+  const handleToggleAutoFeed = () => {
+    const nextAuto = !petCare.autoFeedOnTask;
+    setPetCare((prev) => ({ ...prev, autoFeedOnTask: nextAuto }));
+    void savePetCare({ autoFeedOnTask: nextAuto }, petCare)
+      .then(setPetCare)
+      .catch(() => undefined);
+  };
+
+  const handleFeedPetManual = async () => {
+    if (feedingPet || petCare.treats <= 0) return;
+    setFeedingPet(true);
+    try {
+      const res = await feedPetManual();
+      setPetCare(res.care);
+    } finally {
+      setFeedingPet(false);
+    }
+  };
+
   const modal = (
     <div
       className="pointer-events-auto absolute inset-0 z-30 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
@@ -339,6 +420,276 @@ export function SettingsModal({
                     <li>Ctrl + I · Basculer le mode Oracle IA</li>
                     <li>Esc · Fermer / Réduire en dock</li>
                   </ul>
+                </div>
+              </div>
+            )}
+
+            {section === "pet" && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-4 rounded-xl border border-[#D4BC82]/30 bg-[#182725]/60 p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#0F1B1C]/80">
+                      <PetSprite
+                        state={
+                          petSettings.behavior === "auto"
+                            ? "idle"
+                            : petSettings.behavior
+                        }
+                        expression={
+                          petSettings.behavior === "sleep" ? "sleep" : "normal"
+                        }
+                        facing={1}
+                      />
+                    </div>
+                    <div>
+                      <h3 className="font-medium text-[#F6F1E7]">
+                        Afficher le compagnon bureau
+                      </h3>
+                      <p className="mt-0.5 text-[11px] text-[#A9BAB4]">
+                        Fenêtre transparente au-dessus du jeu sans jamais voler
+                        le focus.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={petSettings.enabled}
+                    aria-label="Afficher le compagnon bureau"
+                    onClick={() =>
+                      handleUpdatePetSettings({ enabled: !petSettings.enabled })
+                    }
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                      petSettings.enabled
+                        ? "border-[#88B390] bg-[#3B644F]"
+                        : "border-white/15 bg-white/10"
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 rounded-full bg-[#F6F1E7] shadow transition-transform ${
+                        petSettings.enabled ? "translate-x-5" : "translate-x-1"
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                <div className="space-y-3 rounded-xl border border-[#D4BC82]/25 bg-[#182725]/60 p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h4 className="font-medium text-[#F6F1E7]">
+                        Soin & progression
+                      </h4>
+                      <p className="mt-0.5 text-[11px] text-[#A9BAB4]">
+                        Valide tes tâches pour nourrir ton compagnon ou stocker
+                        des glands dorés.
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-[#E3C178]/50 bg-[#2C2414]/80 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#F6D782]">
+                      Niv. {petCare.level} · {petCare.xp % PET_XP_PER_LEVEL}/
+                      {PET_XP_PER_LEVEL} XP
+                    </span>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5 rounded-lg border border-white/10 bg-black/20 p-2.5">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-[#D4DFDA]">Satiété</span>
+                        <span className="font-mono text-[#E3C178]">
+                          {petCare.hunger}%
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            petCare.hunger < 25
+                              ? "bg-[#E99667]"
+                              : "bg-[#88B390]"
+                          }`}
+                          style={{ width: `${petCare.hunger}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/20 p-2.5">
+                      <div>
+                        <span className="block text-[11px] text-[#D4DFDA]">
+                          Glands en stock
+                        </span>
+                        <span className="font-mono text-sm font-semibold text-[#F2C655]">
+                          {petCare.treats}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={petCare.treats <= 0 || feedingPet}
+                        onClick={() => void handleFeedPetManual()}
+                        className="cursor-pointer rounded-lg border border-[#E3C178]/55 bg-[#2F4D44] px-3 py-1.5 text-xs font-medium text-[#FFF6E5] transition-colors hover:bg-[#3A5F54] disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-white/5 disabled:text-white/35"
+                      >
+                        Donner un gland
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 border-t border-white/10 pt-3">
+                    <div>
+                      <span className="font-medium text-[#F6F1E7]">
+                        Nourrir automatiquement en validant une tâche
+                      </span>
+                      <p className="mt-0.5 text-[11px] text-[#A9BAB4]">
+                        Sinon, chaque tâche validée ajoute +1 gland dans ton
+                        stock.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={petCare.autoFeedOnTask}
+                      aria-label="Nourrir automatiquement en validant une tâche"
+                      onClick={handleToggleAutoFeed}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                        petCare.autoFeedOnTask
+                          ? "border-[#88B390] bg-[#3B644F]"
+                          : "border-white/15 bg-white/10"
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 rounded-full bg-[#F6F1E7] shadow transition-transform ${
+                          petCare.autoFeedOnTask
+                            ? "translate-x-5"
+                            : "translate-x-1"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-4 rounded-xl border border-white/10 bg-[#182725]/55 p-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label
+                        htmlFor="settings-pet-scale"
+                        className="font-medium text-[#F6F1E7]"
+                      >
+                        Taille
+                      </label>
+                      <span className="font-mono text-[#E3C178]">
+                        {Math.round(petSettings.scale * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      id="settings-pet-scale"
+                      type="range"
+                      min={0.65}
+                      max={1.35}
+                      step={0.05}
+                      value={petSettings.scale}
+                      onChange={(e) =>
+                        handleUpdatePetSettings({
+                          scale: Number(e.target.value),
+                        })
+                      }
+                      className="matte-opacity-slider w-full cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="space-y-2 border-t border-white/10 pt-3">
+                    <div className="flex items-center justify-between">
+                      <label
+                        htmlFor="settings-pet-speed"
+                        className="font-medium text-[#F6F1E7]"
+                      >
+                        Vitesse de déplacement
+                      </label>
+                      <span className="font-mono text-[#E3C178]">
+                        {petSettings.speed.toFixed(1)}x
+                      </span>
+                    </div>
+                    <input
+                      id="settings-pet-speed"
+                      type="range"
+                      min={0.5}
+                      max={1.8}
+                      step={0.1}
+                      value={petSettings.speed}
+                      onChange={(e) =>
+                        handleUpdatePetSettings({
+                          speed: Number(e.target.value),
+                        })
+                      }
+                      className="matte-opacity-slider w-full cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3 rounded-xl border border-white/10 bg-[#182725]/55 p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <span className="font-medium text-[#F6F1E7]">
+                        Mode clic-à-travers
+                      </span>
+                      <p className="mt-0.5 text-[11px] text-[#A9BAB4]">
+                        Laisse passer les clics vers le jeu (désactivable ici à
+                        tout moment).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={petSettings.clickThrough}
+                      aria-label="Mode clic-à-travers"
+                      onClick={() =>
+                        handleUpdatePetSettings({
+                          clickThrough: !petSettings.clickThrough,
+                        })
+                      }
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                        petSettings.clickThrough
+                          ? "border-[#E3C178] bg-[#6E592C]"
+                          : "border-white/15 bg-white/10"
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 rounded-full bg-[#F6F1E7] shadow transition-transform ${
+                          petSettings.clickThrough
+                            ? "translate-x-5"
+                            : "translate-x-1"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="space-y-2 border-t border-white/10 pt-3">
+                    <span className="block font-medium text-[#F6F1E7]">
+                      Comportement forcé
+                    </span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(
+                        [
+                          { id: "auto", label: "Libre" },
+                          { id: "sit", label: "Assise" },
+                          { id: "sleep", label: "Endormie" },
+                        ] as ReadonlyArray<{ id: PetBehavior; label: string }>
+                      ).map((opt) => {
+                        const active = petSettings.behavior === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              handleUpdatePetSettings({ behavior: opt.id })
+                            }
+                            className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-center text-xs font-medium transition-colors ${
+                              active
+                                ? "border-[#E3C178]/75 bg-[#2F4D44] text-[#FFF6E5]"
+                                : "border-white/10 bg-white/5 text-[#B8C6C0] hover:bg-white/10 hover:text-[#F6F1E7]"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
