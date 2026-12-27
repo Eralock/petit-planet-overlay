@@ -55,6 +55,45 @@ fn apply_windows_dwm(window: &tauri::WebviewWindow) {
 }
 
 #[cfg(target_os = "windows")]
+fn ensure_window_topmost_no_activate(window: &tauri::WebviewWindow) {
+    if let Ok(hwnd) = window.hwnd() {
+        #[link(name = "user32")]
+        unsafe extern "system" {
+            fn SetWindowPos(
+                hwnd: *mut core::ffi::c_void,
+                hwnd_insert_after: *mut core::ffi::c_void,
+                x: i32,
+                y: i32,
+                cx: i32,
+                cy: i32,
+                flags: u32,
+            ) -> i32;
+        }
+        const HWND_TOPMOST: isize = -1;
+        const SWP_NOSIZE: u32 = 0x0001;
+        const SWP_NOMOVE: u32 = 0x0002;
+        const SWP_NOACTIVATE: u32 = 0x0010;
+        const SWP_NOOWNERZORDER: u32 = 0x0200;
+        unsafe {
+            let _ = SetWindowPos(
+                hwnd.0,
+                HWND_TOPMOST as *mut core::ffi::c_void,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER,
+            );
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn ensure_window_topmost_no_activate(window: &tauri::WebviewWindow) {
+    let _ = window.set_always_on_top(true);
+}
+
+#[cfg(target_os = "windows")]
 fn set_window_pos_no_activate(window: &tauri::WebviewWindow, x: i32, y: i32) -> Result<(), String> {
     let hwnd = window.hwnd().map_err(|e| e.to_string())?;
     #[link(name = "user32")]
@@ -69,18 +108,19 @@ fn set_window_pos_no_activate(window: &tauri::WebviewWindow, x: i32, y: i32) -> 
             flags: u32,
         ) -> i32;
     }
+    const HWND_TOPMOST: isize = -1;
     const SWP_NOSIZE: u32 = 0x0001;
-    const SWP_NOZORDER: u32 = 0x0004;
     const SWP_NOACTIVATE: u32 = 0x0010;
+    const SWP_NOOWNERZORDER: u32 = 0x0200;
     unsafe {
         let _ = SetWindowPos(
             hwnd.0,
-            core::ptr::null_mut(),
+            HWND_TOPMOST as *mut core::ffi::c_void,
             x,
             y,
             0,
             0,
-            SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+            SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER,
         );
     }
     Ok(())
@@ -105,6 +145,7 @@ fn show_window_no_activate(window: &tauri::WebviewWindow) -> Result<(), String> 
         let _ = ShowWindow(hwnd.0, SW_SHOWNOACTIVATE);
     }
     let _ = window.set_always_on_top(true);
+    ensure_window_topmost_no_activate(window);
     Ok(())
 }
 
@@ -459,6 +500,11 @@ fn pet_set_position(app: tauri::AppHandle, x: f64, y: f64) -> Result<(), String>
 
 #[tauri::command]
 fn pet_get_work_area(app: tauri::AppHandle) -> Result<WorkAreaInfo, String> {
+    if let Some(pet_win) = app.get_webview_window("pet") {
+        if pet_win.is_visible().unwrap_or(false) {
+            ensure_window_topmost_no_activate(&pet_win);
+        }
+    }
     let window = app
         .get_webview_window("pet")
         .or_else(|| app.get_webview_window("main"))
@@ -489,7 +535,11 @@ fn pet_set_click_through(app: tauri::AppHandle, enabled: bool) -> Result<(), Str
         .ok_or_else(|| "pet window not found".to_string())?;
     window
         .set_ignore_cursor_events(enabled)
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    if window.is_visible().unwrap_or(false) {
+        ensure_window_topmost_no_activate(&window);
+    }
+    Ok(())
 }
 
 #[tauri::command]
